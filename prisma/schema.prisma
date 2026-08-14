@@ -1,0 +1,328 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String @id
+  name          String
+  email         String @unique
+  passwordHash  String? @map("password_hash")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
+
+  createdProjects            Project[]            @relation("ProjectCreatedBy")
+  projectMembers             ProjectMember[]      @relation("MemberUser")
+  invitedMembers             ProjectMember[]      @relation("MemberInvitedBy")
+  membershipSubjectHistory   MembershipHistory[]  @relation("MembershipSubject")
+  membershipPerformedHistory MembershipHistory[]  @relation("MembershipPerformedBy")
+  createdPlans               Plan[]               @relation("PlanCreatedBy")
+  createdSchedules           Schedule[]           @relation("ScheduleCreatedBy")
+  createdActivities          Activity[]           @relation("ActivityCreatedBy")
+  updatedActivities          Activity[]           @relation("ActivityUpdatedBy")
+  deletedActivities          Activity[]           @relation("ActivityDeletedBy")
+  dependencyDeletes          ActivityDependency[] @relation("DependencyDeletedBy")
+  comments                   ActivityComment[]
+  history                    ActivityHistory[]
+  createdVersions            ScheduleVersion[]    @relation("VersionCreatedBy")
+  sessions                   Session[]
+
+  @@map("users")
+}
+
+model Project {
+  id         String   @id
+  name       String
+  createdBy  String   @map("created_by")
+  startDate  String   @map("start_date")
+  finishDate String   @map("finish_date")
+  createdAt  DateTime @map("created_at")
+  updatedAt  DateTime @map("updated_at")
+
+  createdByUser User                @relation("ProjectCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  schedules     Schedule[]
+  plans         Plan[]
+  members       ProjectMember[]
+  membershipHistory MembershipHistory[]
+  activityHistory ActivityHistory[]
+
+  @@index([createdBy])
+  @@map("projects")
+}
+
+model ProjectMember {
+  id          String   @id
+  projectId   String   @map("project_id")
+  userId      String   @map("user_id")
+  role        String
+  status      String
+  joinedAt    DateTime @map("joined_at")
+  invitedBy   String?  @map("invited_by")
+  createdAt   DateTime @map("created_at")
+  updatedAt   DateTime @map("updated_at")
+
+  project     Project @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  user        User    @relation("MemberUser", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  invitedByUser User? @relation("MemberInvitedBy", fields: [invitedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([projectId, userId])
+  @@index([userId, projectId, status])
+  @@map("project_members")
+}
+
+model MembershipHistory {
+  id                String   @id
+  projectId         String   @map("project_id")
+  memberUserId      String   @map("member_user_id")
+  performedByUserId String   @map("performed_by_user_id")
+  performedByName   String   @map("performed_by_name")
+  action            String
+  oldRole           String?  @map("old_role")
+  newRole           String?  @map("new_role")
+  reason            String?
+  createdAt         DateTime @map("created_at")
+
+  project         Project @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  memberUser      User    @relation("MembershipSubject", fields: [memberUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  performedByUser User    @relation("MembershipPerformedBy", fields: [performedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([projectId, createdAt])
+  @@index([memberUserId, projectId])
+  @@map("membership_history")
+}
+
+model Plan {
+  id          String   @id
+  projectId   String   @map("project_id")
+  scheduleId  String?  @map("schedule_id")
+  name        String
+  description String
+  status      String
+  createdBy   String   @map("created_by")
+  createdAt   DateTime @map("created_at")
+  updatedAt   DateTime @map("updated_at")
+
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  schedule    Schedule? @relation(fields: [scheduleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdByUser User   @relation("PlanCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([projectId])
+  @@index([scheduleId])
+  @@map("plans")
+}
+
+model Schedule {
+  id               String   @id
+  projectId        String   @map("project_id")
+  name             String
+  dataDate         String   @map("data_date")
+  version          String
+  createdBy        String   @map("created_by")
+  createdAt        DateTime @map("created_at")
+  updatedAt        DateTime @map("updated_at")
+  lastCommittedAt  DateTime @map("last_committed_at")
+  currentVersionId String?  @unique @map("current_version_id")
+
+  project       Project          @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdByUser User             @relation("ScheduleCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  currentVersion ScheduleVersion? @relation("CurrentScheduleVersion", fields: [currentVersionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  versions      ScheduleVersion[] @relation("ScheduleVersions")
+  activities    Activity[]
+  history       ActivityHistory[]
+  plans         Plan[]
+
+  @@index([projectId])
+  @@map("schedules")
+}
+
+model ScheduleVersion {
+  id            String   @id
+  scheduleId    String   @map("schedule_id")
+  versionNumber Int      @map("version_number")
+  versionLabel  String   @map("version_label")
+  createdBy     String   @map("created_by")
+  createdAt     DateTime @map("created_at")
+  dataDate      String   @map("data_date")
+  notes         String?
+  isCurrent     Boolean  @map("is_current")
+
+  schedule       Schedule          @relation("ScheduleVersions", fields: [scheduleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  currentFor     Schedule?        @relation("CurrentScheduleVersion")
+  createdByUser  User              @relation("VersionCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  activityVersions ActivityVersion[]
+  dependencyVersions DependencyVersion[]
+
+  @@unique([scheduleId, versionNumber])
+  @@index([scheduleId, createdAt])
+  /// Partial unique index in SQL: one row with is_current = true per schedule_id.
+  @@map("schedule_versions")
+}
+
+model Activity {
+  id             String   @id
+  scheduleId     String   @map("schedule_id")
+  parentId       String?  @map("parent_id")
+  code           String
+  name           String
+  startDate      String   @map("start_date")
+  finishDate     String   @map("finish_date")
+  plannedStart   String?  @map("planned_start")
+  plannedFinish  String?  @map("planned_finish")
+  actualStart    String?  @map("actual_start")
+  actualFinish   String?  @map("actual_finish")
+  percentComplete Int     @map("percent_complete")
+  status         String
+  isMilestone    Boolean  @map("is_milestone")
+  isCritical     Boolean  @map("is_critical")
+  createdAt      DateTime @map("created_at")
+  updatedAt      DateTime @map("updated_at")
+  createdBy      String   @map("created_by")
+  updatedBy      String   @map("updated_by")
+  deletedAt      DateTime? @map("deleted_at")
+  deletedBy      String?   @map("deleted_by")
+  deletionReason String?   @map("deletion_reason")
+
+  schedule       Schedule          @relation(fields: [scheduleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  parent         Activity?         @relation("ActivityParent", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  children       Activity[]        @relation("ActivityParent")
+  createdByUser  User              @relation("ActivityCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  updatedByUser  User              @relation("ActivityUpdatedBy", fields: [updatedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  deletedByUser  User?             @relation("ActivityDeletedBy", fields: [deletedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  predecessorDeps ActivityDependency[] @relation("DependencyPredecessor")
+  successorDeps   ActivityDependency[] @relation("DependencySuccessor")
+  comments       ActivityComment[]
+  history        ActivityHistory[]
+  versions       ActivityVersion[]
+  predecessorVersionPictures DependencyVersion[] @relation("VersionPredecessor")
+  successorVersionPictures DependencyVersion[] @relation("VersionSuccessor")
+
+  @@index([scheduleId])
+  @@index([parentId])
+  @@index([scheduleId, deletedAt])
+  @@map("activities")
+}
+
+model ActivityDependency {
+  id                    String   @id
+  predecessorActivityId String   @map("predecessor_activity_id")
+  successorActivityId   String   @map("successor_activity_id")
+  type                  String
+  lagDays               Int      @map("lag_days")
+  deletedAt             DateTime? @map("deleted_at")
+  deletedBy             String?   @map("deleted_by")
+
+  predecessor Activity @relation("DependencyPredecessor", fields: [predecessorActivityId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  successor   Activity @relation("DependencySuccessor", fields: [successorActivityId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  deletedByUser User?  @relation("DependencyDeletedBy", fields: [deletedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  versions    DependencyVersion[]
+
+  @@index([predecessorActivityId])
+  @@index([successorActivityId])
+  @@index([deletedAt])
+  /// Partial unique index in SQL: one live (deleted_at IS NULL) pair per predecessor/successor.
+  @@map("activity_dependencies")
+}
+
+model ActivityComment {
+  id         String   @id
+  activityId String   @map("activity_id")
+  userId     String   @map("user_id")
+  authorName String   @map("author_name")
+  body       String
+  createdAt  DateTime @map("created_at")
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([activityId, createdAt])
+  @@map("activity_comments")
+}
+
+model ActivityHistory {
+  id         String   @id
+  activityId String?  @map("activity_id")
+  projectId  String   @map("project_id")
+  scheduleId String   @map("schedule_id")
+  userId     String   @map("user_id")
+  userName   String   @map("user_name")
+  action     String
+  fieldName  String?  @map("field_name")
+  oldValue   String?  @map("old_value")
+  newValue   String?  @map("new_value")
+  reason     String?
+  createdAt  DateTime @map("created_at")
+
+  activity Activity? @relation(fields: [activityId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  project  Project   @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  schedule Schedule  @relation(fields: [scheduleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  user     User      @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([activityId])
+  @@index([scheduleId, createdAt])
+  @@index([projectId, createdAt])
+  @@map("activity_history")
+}
+
+model ActivityVersion {
+  id                 String   @id
+  scheduleVersionId  String   @map("schedule_version_id")
+  activityId         String   @map("activity_id")
+  code               String
+  name               String
+  parentId           String?  @map("parent_id")
+  startDate          String   @map("start_date")
+  finishDate         String   @map("finish_date")
+  plannedStart       String?  @map("planned_start")
+  plannedFinish      String?  @map("planned_finish")
+  actualStart        String?  @map("actual_start")
+  actualFinish       String?  @map("actual_finish")
+  percentComplete    Int      @map("percent_complete")
+  status             String
+  isMilestone        Boolean  @map("is_milestone")
+  isCritical         Boolean  @map("is_critical")
+  deletedAt          DateTime? @map("deleted_at")
+
+  scheduleVersion ScheduleVersion @relation(fields: [scheduleVersionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  activity        Activity        @relation(fields: [activityId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([scheduleVersionId])
+  @@index([activityId])
+  @@map("activity_versions")
+}
+
+model DependencyVersion {
+  id                    String   @id
+  scheduleVersionId     String   @map("schedule_version_id")
+  dependencyId          String   @map("dependency_id")
+  predecessorActivityId String   @map("predecessor_activity_id")
+  successorActivityId   String   @map("successor_activity_id")
+  type                  String
+  lagDays               Int      @map("lag_days")
+  deletedAt             DateTime? @map("deleted_at")
+
+  scheduleVersion ScheduleVersion    @relation(fields: [scheduleVersionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  dependency      ActivityDependency @relation(fields: [dependencyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  predecessor     Activity           @relation("VersionPredecessor", fields: [predecessorActivityId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  successor       Activity           @relation("VersionSuccessor", fields: [successorActivityId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([scheduleVersionId])
+  @@index([dependencyId])
+  @@map("dependency_versions")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}

@@ -1,1 +1,192 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
+
+:root {
+  --bg-app: #f5f7fa;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f1f5f9;
+  --border: #dbe3ec;
+  --border-soft: #edf1f5;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --accent: #2563eb;
+  --success: #059669;
+  --warning: #d97706;
+  --danger: #dc2626;
+  --selection: #eff6ff;
+  --ink-hover: #1e293b;
+  --overlay: rgb(15 23 42 / 0.45);
+  --home-bg: #f5f7fa;
+  --home-surface: #ffffff;
+  --home-topbar: #ffffff;
+  --home-border: #dbe3ec;
+  --font-ui: "Inter", system-ui, sans-serif;
+}
+
+:root[data-theme="dark"] {
+  --bg-app: #0b1016;
+  --bg-surface: #111820;
+  --bg-elevated: #17212c;
+  --border: #273341;
+  --border-soft: #1b2530;
+  --text-primary: #f5f7fb;
+  --text-secondary: #a8b5c4;
+  --text-muted: #708096;
+  --accent: #5b8cff;
+  --success: #34d399;
+  --warning: #f59e0b;
+  --danger: #f87171;
+  --selection: #17243a;
+  --ink-hover: #e8edf4;
+  --overlay: rgb(2 6 12 / 0.65);
+  --home-bg: #0b1016;
+  --home-surface: #111820;
+  --home-topbar: #0e141c;
+  --home-border: #1f2a36;
+}
+
+@theme {
+  --font-sans: var(--font-ui);
+  --color-app: var(--bg-app);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-line: var(--border);
+  --color-line-soft: var(--border-soft);
+  --color-ink: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-muted: var(--text-muted);
+  --color-ink-hover: var(--ink-hover);
+  --color-accent: var(--accent);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-selection: var(--selection);
+  --color-overlay: var(--overlay);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  font-family: var(--font-ui);
+  background: var(--bg-app);
+  color: var(--text-primary);
+}
+
+body {
+  margin: 0;
+}
+
+button,
+select,
+input,
+textarea {
+  font: inherit;
+}
+
+/* Shared brand / shell controls */
+.yula-brand {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.yula-logo {
+  position: relative;
+  display: inline-block;
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.yula-logo::before,
+.yula-logo::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  width: 4px;
+  height: 4px;
+  transform: rotate(45deg);
+  background: #e27a4b;
+  border-radius: 1px;
+}
+
+.yula-logo::before { left: 15px; }
+.yula-logo::after { left: 22px; }
+
+.yula-tagline {
+  margin-top: 2px;
+  margin-left: 1px;
+  font-size: 6px;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.theme-toggle,
+.icon-button {
+  display: inline-flex;
+  height: 34px;
+  width: 34px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+
+.theme-toggle:hover,
+.icon-button:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.project-logo-mini {
+  display: flex;
+  height: 32px;
+  width: 32px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.user-avatar {
+  display: flex;
+  height: 34px;
+  width: 34px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--accent);
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* Home landing chrome */
+.home-chrome {
+  background: var(--home-bg);
+  color: var(--text-primary);
+}
+
+.home-chrome .home-topbar {
+  background: var(--home-topbar);
+  border-bottom-color: var(--home-border);
+}
+
+.home-main {
+  background: var(--home-bg);
+}
