@@ -1,0 +1,299 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ActivityType {
+  TASK
+  SUMMARY
+  MILESTONE
+}
+
+enum DependencyType {
+  FS
+  SS
+  FF
+  SF
+}
+
+model Project {
+  id        String     @id @default(uuid())
+  name      String
+
+  schedules Schedule[]
+
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model Schedule {
+  id             String   @id @default(uuid())
+  projectId      String
+  name           String
+  currentVersion Int      @default(1)
+
+  project    Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  versions   ScheduleVersion[]
+  activities Activity[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId])
+}
+
+model ScheduleVersion {
+  id         String   @id @default(uuid())
+  scheduleId String
+  version    Int
+  importedAt DateTime @default(now())
+
+  schedule   Schedule          @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  activities ActivityVersion[]
+
+  @@unique([scheduleId, version])
+}
+
+model Activity {
+  id                    String       @id @default(uuid())
+  scheduleId            String
+  parentId              String?
+
+  rowNumber             Int
+  activityId            String?
+  name                  String
+
+  activityType          ActivityType @default(TASK)
+
+  plannedStart          DateTime?
+  plannedFinish         DateTime?
+
+  actualStart           DateTime?
+  actualFinish          DateTime?
+
+  startDate             DateTime?
+  finishDate            DateTime?
+
+  durationDays          Float?
+  remainingDurationDays Float?
+
+  percentComplete       Float        @default(0)
+  isCritical            Boolean      @default(false)
+
+  schedule              Schedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+
+  parent                Activity? @relation("ActivityTree", fields: [parentId], references: [id], onDelete: SetNull)
+
+  children              Activity[] @relation("ActivityTree")
+
+  predecessors          ActivityDependency[] @relation("Predecessor")
+
+  successors            ActivityDependency[] @relation("Successor")
+
+  comments              ActivityComment[]
+
+  references            ActivityReference[]
+
+  versions              ActivityVersion[]
+
+  resources             ActivityResource[]
+
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([scheduleId])
+  @@index([parentId])
+}
+
+model ActivityDependency {
+  id             String         @id @default(uuid())
+  predecessorId  String
+  successorId    String
+  dependencyType DependencyType @default(FS)
+  lagDays        Float          @default(0)
+
+  predecessor Activity @relation("Predecessor", fields: [predecessorId], references: [id], onDelete: Cascade)
+
+  successor Activity @relation("Successor", fields: [successorId], references: [id], onDelete: Cascade)
+
+  @@unique([predecessorId, successorId, dependencyType])
+}
+
+model ActivityComment {
+  id         String   @id @default(uuid())
+  activityId String
+
+  authorName String?
+  body       String
+
+  createdAt DateTime @default(now())
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@index([activityId])
+}
+
+model ActivityReference {
+  id          String @id @default(uuid())
+  activityId  String
+
+  type        String
+  title       String
+  referenceId String?
+  url         String?
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@index([activityId])
+}
+
+model ActivityVersion {
+  id              String   @id @default(uuid())
+  activityId      String
+  versionId       String
+
+  startDate       DateTime?
+  finishDate      DateTime?
+  percentComplete Float?
+  durationDays    Float?
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  version ScheduleVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@unique([activityId, versionId])
+}
+
+model ActivityResource {
+  id           String @id @default(uuid())
+  activityId   String
+
+  name         String
+  resourceType String?
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@index([activityId])
+}
+/* =========================================================
+   AUTHENTICATION + PROJECT TEMPLATES
+   Merged in from the `project_management` codebase.
+   Kept as independent models so the existing Project /
+   Schedule / Activity models above (Forma Scheduler's core
+   data) are untouched.
+   ========================================================= */
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("MEMBER")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sessions        Session[]
+  templateCreated ProjectTemplate[] @relation("TemplateCreator")
+  templateUpdated ProjectTemplate[] @relation("TemplateUpdater")
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model ProjectTemplate {
+  id          String  @id @default(uuid())
+  name        String
+  description String?
+  category    String?
+  status      String  @default("Draft")
+
+  createdBy String
+  updatedBy String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  creator User @relation("TemplateCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  updater User @relation("TemplateUpdater", fields: [updatedBy], references: [id], onDelete: Restrict)
+
+  schedule TemplateSchedule?
+
+  @@map("project_templates")
+}
+
+model TemplateSchedule {
+  id         String @id @default(uuid())
+  templateId String @unique
+  name       String
+
+  template ProjectTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  activities   TemplateActivity[]
+  dependencies TemplateDependency[]
+
+  @@map("template_schedules")
+}
+
+model TemplateActivity {
+  id         String @id @default(uuid())
+  scheduleId String
+
+  parentId String?
+  code     String
+  name     String
+
+  durationDays Int?
+  isMilestone  Boolean @default(false)
+  isCritical   Boolean @default(false)
+  sortOrder    Int     @default(0)
+
+  schedule TemplateSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+
+  parent   TemplateActivity?  @relation("TemplateActivityHierarchy", fields: [parentId], references: [id])
+  children TemplateActivity[] @relation("TemplateActivityHierarchy")
+
+  predecessors TemplateDependency[] @relation("TemplatePredecessor")
+  successors   TemplateDependency[] @relation("TemplateSuccessor")
+
+  @@index([scheduleId])
+  @@index([parentId])
+  @@map("template_activities")
+}
+
+model TemplateDependency {
+  id         String @id @default(uuid())
+  scheduleId String
+
+  predecessorActivityId String
+  successorActivityId   String
+
+  type    String @default("FS")
+  lagDays Int    @default(0)
+
+  schedule TemplateSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+
+  predecessor TemplateActivity @relation("TemplatePredecessor", fields: [predecessorActivityId], references: [id], onDelete: Cascade)
+  successor   TemplateActivity @relation("TemplateSuccessor", fields: [successorActivityId], references: [id], onDelete: Cascade)
+
+  @@index([scheduleId])
+  @@index([predecessorActivityId])
+  @@index([successorActivityId])
+  @@map("template_dependencies")
+}
