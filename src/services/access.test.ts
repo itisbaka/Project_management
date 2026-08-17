@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createInitialState } from "../data/seed";
-import { ActivityStatus, DemoRole, MemberStatus, PlanStatus } from "../types/domain";
+import { ActivityStatus, ProjectRole, MemberStatus, PlanStatus } from "../types/domain";
 import { ACCESS_DENIED, accessibleProjects, can, canAccessProject } from "../permissions/permissions";
 import {
   activitiesForSchedule,
@@ -67,7 +67,7 @@ describe("project membership access", () => {
     const added = addProjectMember(mehta, {
       project_id: "proj_1",
       user_id: "user_kumar",
-      role: DemoRole.VIEWER,
+      role: ProjectRole.VIEWER,
     });
     expect(added.ok).toBe(true);
     if (!added.ok) return;
@@ -80,7 +80,7 @@ describe("project membership access", () => {
     const denied = addProjectMember(nair.state, {
       project_id: "proj_1",
       user_id: "user_kumar",
-      role: DemoRole.VIEWER,
+      role: ProjectRole.VIEWER,
     });
     expect(denied.ok).toBe(false);
   });
@@ -123,12 +123,12 @@ describe("project membership access", () => {
   it("membership role change is audited", () => {
     const mehta = asUser("user_mehta");
     const nairMem = mehta.members.find((m) => m.project_id === "proj_1" && m.user_id === "user_nair")!;
-    const r = changeMemberRole(mehta, nairMem.id, DemoRole.VIEWER);
+    const r = changeMemberRole(mehta, nairMem.id, ProjectRole.VIEWER);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     const hist = r.state.membershipHistory.find((h) => h.action === "member.role_changed");
-    expect(hist?.old_role).toBe(DemoRole.SITE_ENGINEER);
-    expect(hist?.new_role).toBe(DemoRole.VIEWER);
+    expect(hist?.old_role).toBe(ProjectRole.SITE_ENGINEER);
+    expect(hist?.new_role).toBe(ProjectRole.VIEWER);
     expect(hist?.project_id).toBe("proj_1");
   });
 

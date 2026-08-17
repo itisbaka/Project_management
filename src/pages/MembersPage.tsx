@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import { usePlatform } from "../app/PlatformProvider";
 import { DEMO_ROLE_LABELS, permissionsFor } from "../permissions/permissions";
 import { fmtDateTime } from "../features/schedule/utils/dates";
-import { DemoRole, MemberStatus, type Permission, type ProjectMember } from "../types/domain";
+import { ProjectRole, MemberStatus, type Permission, type ProjectMember } from "../types/domain";
 
 const PERMISSION_LABELS: { key: Permission; label: string }[] = [
   { key: "activity.view", label: "View schedule / activities" },
@@ -163,10 +163,10 @@ function MemberDetails({
         <div className="mt-6 space-y-2">
           <select
             value={member.role}
-            onChange={(e) => void platform.changeMemberRole(member.id, e.target.value as DemoRole)}
+            onChange={(e) => void platform.changeMemberRole(member.id, e.target.value as ProjectRole)}
             className="w-full rounded-md border border-line px-2 py-1.5 text-sm"
           >
-            {Object.values(DemoRole).map((r) => (
+            {Object.values(ProjectRole).map((r) => (
               <option key={r} value={r}>
                 {DEMO_ROLE_LABELS[r]}
               </option>
@@ -192,7 +192,7 @@ function AddMemberModal({ projectId, onClose }: { projectId: string; onClose: ()
   );
   const candidates = platform.state.users.filter((u) => !existing.has(u.id));
   const [userId, setUserId] = useState(candidates[0]?.id ?? "");
-  const [role, setRole] = useState<DemoRole>(DemoRole.VIEWER);
+  const [role, setRole] = useState<ProjectRole>(ProjectRole.VIEWER);
   const [error, setError] = useState<string | null>(null);
 
   return (
@@ -210,8 +210,8 @@ function AddMemberModal({ projectId, onClose }: { projectId: string; onClose: ()
                 </option>
               ))}
             </select>
-            <select value={role} onChange={(e) => setRole(e.target.value as DemoRole)} className="w-full rounded-md border border-line bg-surface px-2 py-2 text-sm">
-              {Object.values(DemoRole).map((r) => (
+            <select value={role} onChange={(e) => setRole(e.target.value as ProjectRole)} className="w-full rounded-md border border-line bg-surface px-2 py-2 text-sm">
+              {Object.values(ProjectRole).map((r) => (
                 <option key={r} value={r}>
                   {DEMO_ROLE_LABELS[r]}
                 </option>

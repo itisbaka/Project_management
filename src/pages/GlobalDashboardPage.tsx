@@ -129,12 +129,12 @@ export function GlobalDashboardPage() {
             PROJECTS
           </button>
 
-          <span
-            title="Project templates are not available in this release"
-            className="cursor-not-allowed rounded-md px-3.5 py-1.5 text-[11px] font-semibold tracking-wide text-ink-muted"
+          <Link
+            to="/project-templates"
+            className="rounded-md px-3.5 py-1.5 text-[11px] font-semibold tracking-wide text-ink-secondary hover:text-ink"
           >
             PROJECT TEMPLATES
-          </span>
+          </Link>
         </div>
       </div>
 
@@ -303,9 +303,8 @@ export function GlobalDashboardPage() {
                   return (
                     <div
                       key={project.id}
-                      className={`flex items-center gap-3 px-4 py-3 ${
-                        i > 0 ? "border-t border-line" : ""
-                      }`}
+                      className={`flex items-center gap-3 px-4 py-3 ${i > 0 ? "border-t border-line" : ""
+                        }`}
                     >
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-elevated text-[11px] font-semibold text-ink-secondary">
                         {initialsFromName(project.name)}

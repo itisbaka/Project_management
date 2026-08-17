@@ -4,6 +4,7 @@ import { seedDatabase } from "../../prisma/seed.ts";
 import { dispatch } from "./app";
 import { prisma } from "./db";
 import { createSession, SESSION_COOKIE_NAME } from "./auth";
+import process from "node:process";
 
 function loadDotEnv() {
   try {

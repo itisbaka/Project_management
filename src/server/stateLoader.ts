@@ -51,10 +51,10 @@ export async function loadProjectState(projectId: string, userId: string): Promi
   const [dependencies, comments, history, scheduleVersions] = await Promise.all([
     activityIds.length
       ? prisma.activityDependency.findMany({
-          where: {
-            OR: [{ predecessorActivityId: { in: activityIds } }, { successorActivityId: { in: activityIds } }],
-          },
-        })
+        where: {
+          OR: [{ predecessorActivityId: { in: activityIds } }, { successorActivityId: { in: activityIds } }],
+        },
+      })
       : [],
     activityIds.length ? prisma.activityComment.findMany({ where: { activityId: { in: activityIds } } }) : [],
     prisma.activityHistory.findMany({ where: { projectId } }),
@@ -90,7 +90,49 @@ export async function loadUserWorkspace(userId: string): Promise<PlatformState> 
   const users = await loadAllUsers();
   const projectIds = await loadAccessibleProjectIds(userId);
   const base = emptyPlatformState(userId, users);
-  if (projectIds.length === 0) return base;
+  const templates = await prisma.projectTemplate.findMany({
+    orderBy: {
+      updatedAt: "desc",
+    },
+    include: {
+      schedule: {
+        include: {
+          activities: true,
+          dependencies: true,
+        },
+      },
+    },
+  });
+  const templateState = {
+    templates,
+    templateSchedules: templates
+      .map((template) => template.schedule)
+      .filter((schedule): schedule is NonNullable<typeof schedule> => Boolean(schedule)),
+
+    templateActivities: templates.flatMap((template) =>
+      (template.schedule?.activities ?? []).map((activity) => ({
+        id: activity.id,
+        schedule_id: activity.scheduleId,
+        parent_id: activity.parentId,
+        code: activity.code,
+        name: activity.name,
+        duration_days: activity.durationDays,
+        is_milestone: activity.isMilestone,
+        is_critical: activity.isCritical,
+        sort_order: activity.sortOrder,
+      })),
+    ),
+
+    templateDependencies: templates.flatMap((template) =>
+      template.schedule?.dependencies ?? [],
+    ),
+  };
+  if (projectIds.length === 0) {
+    return {
+      ...base,
+      ...templateState,
+    };
+  }
 
   const slices = await Promise.all(projectIds.map((id) => loadProjectState(id, userId)));
   return slices.reduce(
@@ -111,6 +153,10 @@ export async function loadUserWorkspace(userId: string): Promise<PlatformState> 
       activityVersions: [...acc.activityVersions, ...slice.activityVersions],
       dependencyVersions: [...acc.dependencyVersions, ...slice.dependencyVersions],
       recentlyOpenedProjectIds: [],
+      templates: templateState.templates,
+      templateSchedules: templateState.templateSchedules,
+      templateActivities: templateState.templateActivities,
+      templateDependencies: templateState.templateDependencies,
     }),
     base,
   );

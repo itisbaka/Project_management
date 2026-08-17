@@ -1,6 +1,6 @@
 import {
   ActivityStatus,
-  DemoRole,
+  ProjectRole,
   DependencyType,
   MemberStatus,
   PlanStatus,
@@ -16,7 +16,7 @@ function mem(
   id: string,
   project_id: string,
   user_id: string,
-  role: (typeof DemoRole)[keyof typeof DemoRole],
+  role: (typeof ProjectRole)[keyof typeof ProjectRole],
   joined_at: string,
   invited_by: string | null,
 ): ProjectMember {
@@ -381,11 +381,11 @@ export function createInitialState(): PlatformState {
       },
     ],
     members: [
-      mem("mem_1", "proj_1", "user_mehta", DemoRole.PROJECT_MANAGER, T0, null),
-      mem("mem_2", "proj_1", "user_nair", DemoRole.SITE_ENGINEER, T0, "user_mehta"),
-      mem("mem_3", "proj_2", "user_nair", DemoRole.PROJECT_MANAGER, "2026-05-01T10:00:00.000Z", null),
-      mem("mem_4", "proj_2", "user_mehta", DemoRole.SITE_ENGINEER, "2026-05-01T10:00:00.000Z", "user_nair"),
-      mem("mem_5", "proj_3", "user_kumar", DemoRole.VIEWER, "2026-03-20T10:00:00.000Z", null),
+      mem("mem_1", "proj_1", "user_mehta", ProjectRole.PROJECT_MANAGER, T0, null),
+      mem("mem_2", "proj_1", "user_nair", ProjectRole.SITE_ENGINEER, T0, "user_mehta"),
+      mem("mem_3", "proj_2", "user_nair", ProjectRole.PROJECT_MANAGER, "2026-05-01T10:00:00.000Z", null),
+      mem("mem_4", "proj_2", "user_mehta", ProjectRole.SITE_ENGINEER, "2026-05-01T10:00:00.000Z", "user_nair"),
+      mem("mem_5", "proj_3", "user_kumar", ProjectRole.VIEWER, "2026-03-20T10:00:00.000Z", null),
     ],
     membershipHistory: [] as PlatformState["membershipHistory"],
     scheduleVersions: [] as PlatformState["scheduleVersions"],

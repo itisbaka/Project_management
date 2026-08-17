@@ -17,13 +17,13 @@ export const DependencyType = {
 
 export type DependencyType = (typeof DependencyType)[keyof typeof DependencyType];
 
-export const DemoRole = {
+export const ProjectRole = {
   PROJECT_MANAGER: "project_manager",
   SITE_ENGINEER: "site_engineer",
   VIEWER: "viewer",
 } as const;
 
-export type DemoRole = (typeof DemoRole)[keyof typeof DemoRole];
+export type ProjectRole = (typeof ProjectRole)[keyof typeof ProjectRole];
 
 export type Permission =
   | "activity.view"
@@ -83,12 +83,19 @@ export interface User {
   name: string;
   email: string;
 }
+export const TemplateStatus = {
+  ACTIVE: "Active",
+  ARCHIVED: "Archived",
+} as const;
+
+export type TemplateStatus =
+  (typeof TemplateStatus)[keyof typeof TemplateStatus];
 
 export interface ProjectMember {
   id: string;
   project_id: string;
   user_id: string;
-  role: DemoRole;
+  role: ProjectRole;
   status: MemberStatus;
   joined_at: string;
   invited_by: string | null;
@@ -277,6 +284,10 @@ export interface PlatformState {
   activityVersions: ActivityVersion[];
   dependencyVersions: DependencyVersion[];
   recentlyOpenedProjectIds: string[];
+  templates: ProjectTemplate[];
+  templateSchedules: TemplateSchedule[];
+  templateActivities: TemplateActivity[];
+  templateDependencies: TemplateDependency[];
 }
 
 export interface ActivityRollup {
@@ -287,6 +298,44 @@ export interface ActivityRollup {
   isCritical: boolean;
   duration: number;
   isLeaf: boolean;
+}
+
+export interface ProjectTemplate {
+  id: string;
+  name: string;
+  description: string | null;
+  category: string | null;
+  status: TemplateStatus;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TemplateSchedule {
+  id: string;
+  template_id: string;
+  name: string;
+}
+
+export interface TemplateActivity {
+  id: string;
+  schedule_id: string;
+  parent_id: string | null;
+  code: string;
+  name: string;
+  duration_days: number | null;
+  is_milestone: boolean;
+  is_critical: boolean;
+  sort_order: number;
+}
+
+export interface TemplateDependency {
+  id: string;
+  schedule_id: string;
+  predecessor_activity_id: string;
+  successor_activity_id: string;
+  type: DependencyType;
+  lag_days: number;
 }
 
 export type EngineResult<T> =

@@ -17,5 +17,10 @@ export function emptyPlatformState(currentUserId: string, users: User[] = []): P
     activityVersions: [],
     dependencyVersions: [],
     recentlyOpenedProjectIds: [],
+
+    templates: [],
+    templateSchedules: [],
+    templateActivities: [],
+    templateDependencies: [],
   };
 }

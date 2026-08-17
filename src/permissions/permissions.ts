@@ -5,16 +5,16 @@
  */
 
 import {
-  DemoRole,
   MemberStatus,
+  ProjectRole,
   type Permission,
   type PlatformState,
   type Project,
   type ProjectMember,
 } from "../types/domain";
 
-const ROLE_PERMISSIONS: Record<DemoRole, readonly Permission[]> = {
-  [DemoRole.PROJECT_MANAGER]: [
+const ROLE_PERMISSIONS: Record<ProjectRole, readonly Permission[]> = {
+  [ProjectRole.PROJECT_MANAGER]: [
     "activity.view",
     "activity.create",
     "activity.edit",
@@ -31,7 +31,7 @@ const ROLE_PERMISSIONS: Record<DemoRole, readonly Permission[]> = {
     "member.view",
     "member.manage",
   ],
-  [DemoRole.SITE_ENGINEER]: [
+  [ProjectRole.SITE_ENGINEER]: [
     "activity.view",
     "activity.update_progress",
     "activity.view_history",
@@ -39,18 +39,18 @@ const ROLE_PERMISSIONS: Record<DemoRole, readonly Permission[]> = {
     "plan.view",
     "member.view",
   ],
-  [DemoRole.VIEWER]: ["activity.view", "activity.view_history", "plan.view", "member.view"],
+  [ProjectRole.VIEWER]: ["activity.view", "activity.view_history", "plan.view", "member.view"],
 };
 
-export const DEMO_ROLE_LABELS: Record<DemoRole, string> = {
-  [DemoRole.PROJECT_MANAGER]: "Project Manager",
-  [DemoRole.SITE_ENGINEER]: "Site Engineer",
-  [DemoRole.VIEWER]: "Viewer",
+export const DEMO_ROLE_LABELS: Record<ProjectRole, string> = {
+  [ProjectRole.PROJECT_MANAGER]: "Project Manager",
+  [ProjectRole.SITE_ENGINEER]: "Site Engineer",
+  [ProjectRole.VIEWER]: "Viewer",
 };
 
 export const ACCESS_DENIED = "You do not have access to this project.";
 
-export function permissionsFor(role: DemoRole): readonly Permission[] {
+export function permissionsFor(role: ProjectRole): readonly Permission[] {
   return ROLE_PERMISSIONS[role];
 }
 

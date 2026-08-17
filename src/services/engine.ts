@@ -1,6 +1,6 @@
 import {
   DependencyType,
-  DemoRole,
+  ProjectRole,
   MemberStatus,
   type Activity,
   type ActivityComment,
@@ -813,7 +813,7 @@ function appendMembershipHistory(
 
 export function addProjectMember(
   state: PlatformState,
-  input: { project_id: string; user_id: string; role: DemoRole },
+  input: { project_id: string; user_id: string; role: ProjectRole },
 ): EngineResult<ProjectMember> {
   const user = currentUser(state);
   const denied = requirePerm(state, "member.manage", input.project_id);
@@ -853,7 +853,7 @@ export function addProjectMember(
 export function changeMemberRole(
   state: PlatformState,
   memberId: string,
-  role: DemoRole,
+  role: ProjectRole,
 ): EngineResult<ProjectMember> {
   const member = state.members.find((m) => m.id === memberId);
   if (!member) return fail("Member not found.");

@@ -1,12 +1,14 @@
 import type {
   Activity,
-  DemoRole,
+  ProjectRole,
   DependencyType,
   EngineResult,
   Plan,
   PlatformState,
   ProjectMember,
+  ProjectTemplate,
   User,
+  TemplateActivity,
 } from "../types/domain";
 
 export const DEMO_USER_STORAGE_KEY = "construction-pm-demo-user";
@@ -93,6 +95,49 @@ export async function fetchWorkspace(): Promise<EngineResult<PlatformState>> {
   const { payload } = await request<PlatformState>("/api/session/workspace");
   return toResult(payload, "Could not load workspace.");
 }
+export async function apiGetTemplates(): Promise<
+  EngineResult<{ templates: ProjectTemplate[] }>
+> {
+  const { payload } = await request<{ templates: ProjectTemplate[] }>(
+    "/api/templates",
+  );
+
+  return toResult(payload, "Could not load project templates.");
+}
+
+export async function apiCreateTemplate(input: {
+  name: string;
+  description?: string;
+  category?: string;
+}): Promise<EngineResult<ProjectTemplate>> {
+  const { payload } = await request<ProjectTemplate>("/api/templates", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+
+  return toResult(payload, "Could not create project template.");
+}
+export async function apiCreateTemplateActivity(input: {
+  scheduleId: string;
+  code: string;
+  name: string;
+  parentId?: string | null;
+  durationDays?: number | null;
+  isMilestone?: boolean;
+  isCritical?: boolean;
+  sortOrder?: number;
+}): Promise<EngineResult<TemplateActivity>> {
+  const { payload } = await request<TemplateActivity>(
+    "/api/template-activities",
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
+
+  return toResult(payload, "Could not create template activity.");
+}
+
 
 export async function fetchUsers(): Promise<EngineResult<{ currentUser: User; users: User[] }>> {
   const { payload } = await request<{ currentUser: User; users: User[] }>("/api/session/users");
@@ -194,7 +239,7 @@ export async function apiUpdatePlan(planId: string, patch: object): Promise<Engi
 export async function apiAddProjectMember(input: {
   project_id: string;
   user_id: string;
-  role: DemoRole;
+  role: ProjectRole;
 }): Promise<EngineResult<ProjectMember>> {
   const { payload } = await request<ProjectMember>(`/api/projects/${input.project_id}/members`, {
     method: "POST",
@@ -203,7 +248,7 @@ export async function apiAddProjectMember(input: {
   return toResult(payload, "Member could not be added.");
 }
 
-export async function apiChangeMemberRole(memberId: string, role: DemoRole): Promise<EngineResult<ProjectMember>> {
+export async function apiChangeMemberRole(memberId: string, role: ProjectRole): Promise<EngineResult<ProjectMember>> {
   const { payload } = await request<ProjectMember>(`/api/members/${memberId}`, {
     method: "PATCH",
     body: JSON.stringify({ role }),
@@ -214,4 +259,16 @@ export async function apiChangeMemberRole(memberId: string, role: DemoRole): Pro
 export async function apiRemoveProjectMember(memberId: string): Promise<EngineResult<ProjectMember>> {
   const { payload } = await request<ProjectMember>(`/api/members/${memberId}/remove`, { method: "POST" });
   return toResult(payload, "Member could not be removed.");
+}
+
+export async function apiListTemplates(): Promise<
+  EngineResult<{
+    templates: ProjectTemplate[];
+  }>
+> {
+  const { payload } = await request<{
+    templates: ProjectTemplate[];
+  }>("/api/templates");
+
+  return toResult(payload, "Failed to load templates.");
 }

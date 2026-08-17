@@ -5,6 +5,7 @@ import { AppShell } from "./layouts/AppShell";
 import { ProjectAccessGate } from "./layouts/ProjectAccessGate";
 import { GlobalDashboardPage } from "./pages/GlobalDashboardPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
+import { ProjectTemplatesPage } from "./pages/ProjectTemplatesPage";
 import { ProjectOverviewPage } from "./pages/ProjectOverviewPage";
 import { ScheduleHubPage } from "./pages/ScheduleHubPage";
 import { ScheduleWorkspacePage } from "./pages/SchedulePage";
@@ -57,6 +58,7 @@ export default function App() {
             <Route path="/" element={<ProtectedLayout />}>
               <Route index element={<GlobalDashboardPage />} />
               <Route path="/projects" element={<ProjectsPage />} />
+              <Route path="/project-templates" element={<ProjectTemplatesPage />} />
               <Route path="/projects/:projectId" element={<ProjectAccessGate />}>
                 <Route index element={<Navigate to="overview" replace />} />
                 <Route path="overview" element={<ProjectOverviewPage />} />

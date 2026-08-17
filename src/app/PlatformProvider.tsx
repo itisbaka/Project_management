@@ -9,7 +9,7 @@ import {
 import type {
   Activity,
   ActivityVersion,
-  DemoRole,
+  ProjectRole,
   DependencyType,
   DependencyVersion,
   EngineResult,
@@ -18,8 +18,12 @@ import type {
   PlatformState,
   Project,
   ProjectMember,
+  ProjectTemplate,
   Schedule,
   ScheduleVersion,
+  TemplateSchedule,
+  TemplateActivity,
+  TemplateDependency,
   User,
 } from "../types/domain";
 import { emptyPlatformState } from "./emptyState";
@@ -31,6 +35,8 @@ import {
   apiCommitSchedule,
   apiCreateActivity,
   apiCreatePlan,
+  apiCreateTemplate,
+  apiCreateTemplateActivity,
   apiDeleteActivity,
   apiRemoveDependency,
   apiRemoveProjectMember,
@@ -39,6 +45,7 @@ import {
   apiUpdatePlan,
   apiGetCurrentUser,
   fetchWorkspace,
+  apiGetTemplates,
 } from "./apiClient";
 
 type ActivityPatch = Parameters<typeof apiUpdateActivity>[1];
@@ -47,6 +54,7 @@ type CreateInput = Parameters<typeof apiCreateActivity>[0];
 interface PlatformContextValue {
   ready: boolean;
   state: PlatformState;
+
   currentUser: User;
   can: (permission: Permission, projectId: string) => boolean;
   canAccessProject: (projectId: string) => boolean;
@@ -68,9 +76,22 @@ interface PlatformContextValue {
   isScheduleDirty: (scheduleId: string) => boolean;
   deletedActivities: (scheduleId: string) => Activity[];
   createPlan: (input: Parameters<typeof apiCreatePlan>[0]) => Promise<EngineResult<Plan>>;
+  createTemplate: (
+    input: Parameters<typeof apiCreateTemplate>[0],
+  ) => Promise<EngineResult<ProjectTemplate>>;
+  createTemplateActivity: (input: {
+  scheduleId: string;
+  code: string;
+  name: string;
+  parentId?: string | null;
+  durationDays?: number | null;
+  isMilestone?: boolean;
+  isCritical?: boolean;
+  sortOrder?: number;
+}) => Promise<EngineResult<TemplateActivity>>;
   updatePlan: (planId: string, patch: Parameters<typeof apiUpdatePlan>[1]) => Promise<EngineResult<Plan>>;
-  addProjectMember: (input: { project_id: string; user_id: string; role: DemoRole }) => Promise<EngineResult<ProjectMember>>;
-  changeMemberRole: (memberId: string, role: DemoRole) => Promise<EngineResult<ProjectMember>>;
+  addProjectMember: (input: { project_id: string; user_id: string; role: ProjectRole }) => Promise<EngineResult<ProjectMember>>;
+  changeMemberRole: (memberId: string, role: ProjectRole) => Promise<EngineResult<ProjectMember>>;
   removeProjectMember: (memberId: string) => Promise<EngineResult<ProjectMember>>;
   projectById: (id: string) => Project | undefined;
   scheduleForProject: (projectId: string) => Schedule | undefined;
@@ -84,6 +105,10 @@ interface PlatformContextValue {
     activities: ActivityVersion[];
     dependencies: DependencyVersion[];
   } | null;
+  templates: () => ProjectTemplate[];
+  templateSchedules: () => TemplateSchedule[];
+  templateActivities: () => TemplateActivity[];
+  templateDependencies: () => TemplateDependency[];
 }
 
 const PlatformContext = createContext<PlatformContextValue | null>(null);
@@ -112,9 +137,20 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     setAuthUser(user);
 
     // Then load the workspace for that user
-    const result = await fetchWorkspace();
-    if (result.ok) {
-      const next = { ...result.data, currentUserId: user.id, recentlyOpenedProjectIds: stateRef.current.recentlyOpenedProjectIds };
+    const [workspaceResult, templatesResult] = await Promise.all([
+      fetchWorkspace(),
+      apiGetTemplates(),
+    ]);
+
+    if (workspaceResult.ok) {
+      const next = {
+        ...workspaceResult.data,
+        templates: templatesResult.ok ? templatesResult.data.templates : [],
+        currentUserId: user.id,
+        recentlyOpenedProjectIds:
+          stateRef.current.recentlyOpenedProjectIds,
+      };
+
       stateRef.current = next;
       setState(next);
       setReady(true);
@@ -170,6 +206,10 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       ready,
       state,
       currentUser,
+      templates: () => state.templates,
+      templateSchedules: () => state.templateSchedules,
+      templateActivities: () => state.templateActivities,
+      templateDependencies: () => state.templateDependencies,
       can: (permission, projectId) => canCheck(state, currentUser.id, permission, projectId),
       canAccessProject: (projectId) => canAccessProject(state, currentUser.id, projectId),
       accessibleProjects: () => accessibleProjects(state, currentUser.id),
@@ -197,6 +237,9 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       isScheduleDirty: (scheduleId) => isScheduleDirty(state, scheduleId),
       deletedActivities: (scheduleId) => deletedActivitiesForSchedule(state, scheduleId),
       createPlan: (input) => run(() => apiCreatePlan(input)),
+      createTemplate: (input) => run(() => apiCreateTemplate(input)),
+      createTemplateActivity: (input) =>
+  run(() => apiCreateTemplateActivity(input)),
       updatePlan: (planId, patch) => run(() => apiUpdatePlan(planId, patch)),
       addProjectMember: (input) => run(() => apiAddProjectMember(input)),
       changeMemberRole: (memberId, role) => run(() => apiChangeMemberRole(memberId, role)),

@@ -8,12 +8,12 @@ datasource db {
 }
 
 model User {
-  id            String @id
-  name          String
-  email         String @unique
-  passwordHash  String? @map("password_hash")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
+  id           String   @id
+  name         String
+  email        String   @unique
+  passwordHash String?  @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at")
 
   createdProjects            Project[]            @relation("ProjectCreatedBy")
   projectMembers             ProjectMember[]      @relation("MemberUser")
@@ -30,6 +30,8 @@ model User {
   history                    ActivityHistory[]
   createdVersions            ScheduleVersion[]    @relation("VersionCreatedBy")
   sessions                   Session[]
+  templateCreations          ProjectTemplate[]    @relation("TemplateCreator")
+  templateUpdates            ProjectTemplate[]    @relation("TemplateUpdater")
 
   @@map("users")
 }
@@ -43,31 +45,31 @@ model Project {
   createdAt  DateTime @map("created_at")
   updatedAt  DateTime @map("updated_at")
 
-  createdByUser User                @relation("ProjectCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  schedules     Schedule[]
-  plans         Plan[]
-  members       ProjectMember[]
+  createdByUser     User                @relation("ProjectCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  schedules         Schedule[]
+  plans             Plan[]
+  members           ProjectMember[]
   membershipHistory MembershipHistory[]
-  activityHistory ActivityHistory[]
+  activityHistory   ActivityHistory[]
 
   @@index([createdBy])
   @@map("projects")
 }
 
 model ProjectMember {
-  id          String   @id
-  projectId   String   @map("project_id")
-  userId      String   @map("user_id")
-  role        String
-  status      String
-  joinedAt    DateTime @map("joined_at")
-  invitedBy   String?  @map("invited_by")
-  createdAt   DateTime @map("created_at")
-  updatedAt   DateTime @map("updated_at")
+  id        String   @id
+  projectId String   @map("project_id")
+  userId    String   @map("user_id")
+  role      String
+  status    String
+  joinedAt  DateTime @map("joined_at")
+  invitedBy String?  @map("invited_by")
+  createdAt DateTime @map("created_at")
+  updatedAt DateTime @map("updated_at")
 
-  project     Project @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  user        User    @relation("MemberUser", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  invitedByUser User? @relation("MemberInvitedBy", fields: [invitedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  project       Project @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  user          User    @relation("MemberUser", fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  invitedByUser User?   @relation("MemberInvitedBy", fields: [invitedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   @@unique([projectId, userId])
   @@index([userId, projectId, status])
@@ -106,9 +108,9 @@ model Plan {
   createdAt   DateTime @map("created_at")
   updatedAt   DateTime @map("updated_at")
 
-  project     Project  @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  schedule    Schedule? @relation(fields: [scheduleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  createdByUser User   @relation("PlanCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  project       Project   @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  schedule      Schedule? @relation(fields: [scheduleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdByUser User      @relation("PlanCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   @@index([projectId])
   @@index([scheduleId])
@@ -127,13 +129,13 @@ model Schedule {
   lastCommittedAt  DateTime @map("last_committed_at")
   currentVersionId String?  @unique @map("current_version_id")
 
-  project       Project          @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  createdByUser User             @relation("ScheduleCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  currentVersion ScheduleVersion? @relation("CurrentScheduleVersion", fields: [currentVersionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  versions      ScheduleVersion[] @relation("ScheduleVersions")
-  activities    Activity[]
-  history       ActivityHistory[]
-  plans         Plan[]
+  project        Project           @relation(fields: [projectId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdByUser  User              @relation("ScheduleCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  currentVersion ScheduleVersion?  @relation("CurrentScheduleVersion", fields: [currentVersionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  versions       ScheduleVersion[] @relation("ScheduleVersions")
+  activities     Activity[]
+  history        ActivityHistory[]
+  plans          Plan[]
 
   @@index([projectId])
   @@map("schedules")
@@ -150,10 +152,10 @@ model ScheduleVersion {
   notes         String?
   isCurrent     Boolean  @map("is_current")
 
-  schedule       Schedule          @relation("ScheduleVersions", fields: [scheduleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  currentFor     Schedule?        @relation("CurrentScheduleVersion")
-  createdByUser  User              @relation("VersionCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  activityVersions ActivityVersion[]
+  schedule           Schedule            @relation("ScheduleVersions", fields: [scheduleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  currentFor         Schedule?           @relation("CurrentScheduleVersion")
+  createdByUser      User                @relation("VersionCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  activityVersions   ActivityVersion[]
   dependencyVersions DependencyVersion[]
 
   @@unique([scheduleId, versionNumber])
@@ -163,42 +165,42 @@ model ScheduleVersion {
 }
 
 model Activity {
-  id             String   @id
-  scheduleId     String   @map("schedule_id")
-  parentId       String?  @map("parent_id")
-  code           String
-  name           String
-  startDate      String   @map("start_date")
-  finishDate     String   @map("finish_date")
-  plannedStart   String?  @map("planned_start")
-  plannedFinish  String?  @map("planned_finish")
-  actualStart    String?  @map("actual_start")
-  actualFinish   String?  @map("actual_finish")
-  percentComplete Int     @map("percent_complete")
-  status         String
-  isMilestone    Boolean  @map("is_milestone")
-  isCritical     Boolean  @map("is_critical")
-  createdAt      DateTime @map("created_at")
-  updatedAt      DateTime @map("updated_at")
-  createdBy      String   @map("created_by")
-  updatedBy      String   @map("updated_by")
-  deletedAt      DateTime? @map("deleted_at")
-  deletedBy      String?   @map("deleted_by")
-  deletionReason String?   @map("deletion_reason")
+  id              String    @id
+  scheduleId      String    @map("schedule_id")
+  parentId        String?   @map("parent_id")
+  code            String
+  name            String
+  startDate       String    @map("start_date")
+  finishDate      String    @map("finish_date")
+  plannedStart    String?   @map("planned_start")
+  plannedFinish   String?   @map("planned_finish")
+  actualStart     String?   @map("actual_start")
+  actualFinish    String?   @map("actual_finish")
+  percentComplete Int       @map("percent_complete")
+  status          String
+  isMilestone     Boolean   @map("is_milestone")
+  isCritical      Boolean   @map("is_critical")
+  createdAt       DateTime  @map("created_at")
+  updatedAt       DateTime  @map("updated_at")
+  createdBy       String    @map("created_by")
+  updatedBy       String    @map("updated_by")
+  deletedAt       DateTime? @map("deleted_at")
+  deletedBy       String?   @map("deleted_by")
+  deletionReason  String?   @map("deletion_reason")
 
-  schedule       Schedule          @relation(fields: [scheduleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  parent         Activity?         @relation("ActivityParent", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  children       Activity[]        @relation("ActivityParent")
-  createdByUser  User              @relation("ActivityCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  updatedByUser  User              @relation("ActivityUpdatedBy", fields: [updatedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  deletedByUser  User?             @relation("ActivityDeletedBy", fields: [deletedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  predecessorDeps ActivityDependency[] @relation("DependencyPredecessor")
-  successorDeps   ActivityDependency[] @relation("DependencySuccessor")
-  comments       ActivityComment[]
-  history        ActivityHistory[]
-  versions       ActivityVersion[]
-  predecessorVersionPictures DependencyVersion[] @relation("VersionPredecessor")
-  successorVersionPictures DependencyVersion[] @relation("VersionSuccessor")
+  schedule                   Schedule             @relation(fields: [scheduleId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  parent                     Activity?            @relation("ActivityParent", fields: [parentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  children                   Activity[]           @relation("ActivityParent")
+  createdByUser              User                 @relation("ActivityCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  updatedByUser              User                 @relation("ActivityUpdatedBy", fields: [updatedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  deletedByUser              User?                @relation("ActivityDeletedBy", fields: [deletedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  predecessorDeps            ActivityDependency[] @relation("DependencyPredecessor")
+  successorDeps              ActivityDependency[] @relation("DependencySuccessor")
+  comments                   ActivityComment[]
+  history                    ActivityHistory[]
+  versions                   ActivityVersion[]
+  predecessorVersionPictures DependencyVersion[]  @relation("VersionPredecessor")
+  successorVersionPictures   DependencyVersion[]  @relation("VersionSuccessor")
 
   @@index([scheduleId])
   @@index([parentId])
@@ -207,18 +209,18 @@ model Activity {
 }
 
 model ActivityDependency {
-  id                    String   @id
-  predecessorActivityId String   @map("predecessor_activity_id")
-  successorActivityId   String   @map("successor_activity_id")
+  id                    String    @id
+  predecessorActivityId String    @map("predecessor_activity_id")
+  successorActivityId   String    @map("successor_activity_id")
   type                  String
-  lagDays               Int      @map("lag_days")
+  lagDays               Int       @map("lag_days")
   deletedAt             DateTime? @map("deleted_at")
   deletedBy             String?   @map("deleted_by")
 
-  predecessor Activity @relation("DependencyPredecessor", fields: [predecessorActivityId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  successor   Activity @relation("DependencySuccessor", fields: [successorActivityId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  deletedByUser User?  @relation("DependencyDeletedBy", fields: [deletedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  versions    DependencyVersion[]
+  predecessor   Activity            @relation("DependencyPredecessor", fields: [predecessorActivityId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  successor     Activity            @relation("DependencySuccessor", fields: [successorActivityId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  deletedByUser User?               @relation("DependencyDeletedBy", fields: [deletedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  versions      DependencyVersion[]
 
   @@index([predecessorActivityId])
   @@index([successorActivityId])
@@ -268,23 +270,23 @@ model ActivityHistory {
 }
 
 model ActivityVersion {
-  id                 String   @id
-  scheduleVersionId  String   @map("schedule_version_id")
-  activityId         String   @map("activity_id")
-  code               String
-  name               String
-  parentId           String?  @map("parent_id")
-  startDate          String   @map("start_date")
-  finishDate         String   @map("finish_date")
-  plannedStart       String?  @map("planned_start")
-  plannedFinish      String?  @map("planned_finish")
-  actualStart        String?  @map("actual_start")
-  actualFinish       String?  @map("actual_finish")
-  percentComplete    Int      @map("percent_complete")
-  status             String
-  isMilestone        Boolean  @map("is_milestone")
-  isCritical         Boolean  @map("is_critical")
-  deletedAt          DateTime? @map("deleted_at")
+  id                String    @id
+  scheduleVersionId String    @map("schedule_version_id")
+  activityId        String    @map("activity_id")
+  code              String
+  name              String
+  parentId          String?   @map("parent_id")
+  startDate         String    @map("start_date")
+  finishDate        String    @map("finish_date")
+  plannedStart      String?   @map("planned_start")
+  plannedFinish     String?   @map("planned_finish")
+  actualStart       String?   @map("actual_start")
+  actualFinish      String?   @map("actual_finish")
+  percentComplete   Int       @map("percent_complete")
+  status            String
+  isMilestone       Boolean   @map("is_milestone")
+  isCritical        Boolean   @map("is_critical")
+  deletedAt         DateTime? @map("deleted_at")
 
   scheduleVersion ScheduleVersion @relation(fields: [scheduleVersionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   activity        Activity        @relation(fields: [activityId], references: [id], onDelete: Restrict, onUpdate: Cascade)
@@ -295,13 +297,13 @@ model ActivityVersion {
 }
 
 model DependencyVersion {
-  id                    String   @id
-  scheduleVersionId     String   @map("schedule_version_id")
-  dependencyId          String   @map("dependency_id")
-  predecessorActivityId String   @map("predecessor_activity_id")
-  successorActivityId   String   @map("successor_activity_id")
+  id                    String    @id
+  scheduleVersionId     String    @map("schedule_version_id")
+  dependencyId          String    @map("dependency_id")
+  predecessorActivityId String    @map("predecessor_activity_id")
+  successorActivityId   String    @map("successor_activity_id")
   type                  String
-  lagDays               Int      @map("lag_days")
+  lagDays               Int       @map("lag_days")
   deletedAt             DateTime? @map("deleted_at")
 
   scheduleVersion ScheduleVersion    @relation(fields: [scheduleVersionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
@@ -325,4 +327,81 @@ model Session {
   @@index([userId])
   @@index([expiresAt])
   @@map("sessions")
+}
+
+model ProjectTemplate {
+  id          String  @id
+  name        String
+  description String?
+  category    String?
+  status      String  @default("Active")
+
+  createdBy String @map("created_by")
+  updatedBy String @map("updated_by")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  creator User @relation("TemplateCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  updater User @relation("TemplateUpdater", fields: [updatedBy], references: [id], onDelete: Restrict)
+
+  schedule TemplateSchedule?
+}
+
+model TemplateSchedule {
+  id         String @id
+  templateId String @unique
+  name       String
+
+  template ProjectTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  activities   TemplateActivity[]
+  dependencies TemplateDependency[]
+}
+
+model TemplateActivity {
+  id         String @id
+  scheduleId String
+
+  parentId String?
+  code     String
+  name     String
+
+  durationDays Int?
+  isMilestone  Boolean @default(false)
+  isCritical   Boolean @default(false)
+  sortOrder    Int     @default(0)
+
+  schedule TemplateSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+
+  parent TemplateActivity? @relation("TemplateActivityHierarchy", fields: [parentId], references: [id])
+
+  children TemplateActivity[] @relation("TemplateActivityHierarchy")
+
+  predecessors TemplateDependency[] @relation("TemplatePredecessor")
+  successors   TemplateDependency[] @relation("TemplateSuccessor")
+
+  @@index([scheduleId])
+  @@index([parentId])
+}
+
+model TemplateDependency {
+  id         String @id
+  scheduleId String
+
+  predecessorActivityId String
+  successorActivityId   String
+
+  type    String
+  lagDays Int    @default(0)
+
+  schedule TemplateSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+
+  predecessor TemplateActivity @relation("TemplatePredecessor", fields: [predecessorActivityId], references: [id], onDelete: Cascade)
+
+  successor TemplateActivity @relation("TemplateSuccessor", fields: [successorActivityId], references: [id], onDelete: Cascade)
+
+  @@index([scheduleId])
+  @@index([predecessorActivityId])
+  @@index([successorActivityId])
 }
