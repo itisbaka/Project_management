@@ -6,14 +6,13 @@ import {
   ChevronDown,
   ChevronRight,
   Flag,
-  Plus,
   RefreshCw,
   Search,
 } from "lucide-react";
 import type { Activity, ActivityRollup, Project, Schedule } from "../../../types/domain";
 import { ActivityStatus } from "../../../types/domain";
 import { usePlatform } from "../../../app/PlatformProvider";
-import { addDays, diffDays, fmtDateTime, fmtShort, todayStr } from "../utils/dates";
+import { addDays, diffDays,  fmtShort, todayStr } from "../utils/dates";
 import { getChildren, getDescendantIds } from "../utils/hierarchy";
 import { computeRollups, overallProgress } from "../utils/rollups";
 import { predecessorsOf } from "../utils/dependencies";
@@ -21,7 +20,7 @@ import { AddActivityModal } from "./AddActivityModal";
 import { DeleteActivityModal } from "./DeleteActivityModal";
 import { DetailsPanel } from "./DetailsPanel";
 import { STATUS_STYLE } from "./StatusPill";
-import { VersionHistoryPanel } from "./VersionHistoryPanel";
+
 
 const ZOOM_LEVELS = [
   { key: "week", label: "Week", dayWidth: 26 },
@@ -29,7 +28,7 @@ const ZOOM_LEVELS = [
   { key: "quarter", label: "Quarter", dayWidth: 3.4 },
 ];
 const LEFT_COLW = { id: 66, name: 230, start: 80, finish: 80, pct: 56 };
-const LEFT_WIDTH = Object.values(LEFT_COLW).reduce((a, b) => a + b, 0);
+
 const ROW_H = 36;
 
 function GanttBar({

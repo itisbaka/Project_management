@@ -9,6 +9,7 @@ import type {
   ProjectTemplate,
   User,
   TemplateActivity,
+  Project,
 } from "../types/domain";
 
 export const DEMO_USER_STORAGE_KEY = "construction-pm-demo-user";
@@ -95,6 +96,21 @@ export async function fetchWorkspace(): Promise<EngineResult<PlatformState>> {
   const { payload } = await request<PlatformState>("/api/session/workspace");
   return toResult(payload, "Could not load workspace.");
 }
+
+export async function apiCreateProject(input: {
+  name: string;
+  start_date: string;
+  finish_date: string;
+  template_id?: string | null;
+}): Promise<EngineResult<Project>> {
+  const { payload } = await request<Project>("/api/projects", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+
+  return toResult(payload, "Could not create project.");
+}
+
 export async function apiGetTemplates(): Promise<
   EngineResult<{ templates: ProjectTemplate[] }>
 > {
@@ -138,6 +154,41 @@ export async function apiCreateTemplateActivity(input: {
   return toResult(payload, "Could not create template activity.");
 }
 
+export async function apiUpdateTemplateActivity(
+  activityId: string,
+  patch: {
+    code?: string;
+    name?: string;
+    parentId?: string | null;
+    durationDays?: number | null;
+    isMilestone?: boolean;
+    isCritical?: boolean;
+    sortOrder?: number;
+  },
+): Promise<EngineResult<TemplateActivity>> {
+  const { payload } = await request<TemplateActivity>(
+    `/api/template-activities/${activityId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    },
+  );
+
+  return toResult(payload, "Could not update template activity.");
+}
+
+export async function apiDeleteTemplateActivity(
+  activityId: string,
+): Promise<EngineResult<TemplateActivity>> {
+  const { payload } = await request<TemplateActivity>(
+    `/api/template-activities/${activityId}`,
+    {
+      method: "DELETE",
+    },
+  );
+
+  return toResult(payload, "Could not delete template activity.");
+}
 
 export async function fetchUsers(): Promise<EngineResult<{ currentUser: User; users: User[] }>> {
   const { payload } = await request<{ currentUser: User; users: User[] }>("/api/session/users");

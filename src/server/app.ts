@@ -16,11 +16,11 @@ import {
   updatePlan,
   versionsForSchedule,
 } from "../services/engine";
-import type {
+import {
+  type DependencyType,
+  type Plan,
+  MemberStatus,
   ProjectRole,
-  DependencyType,
-  Plan,
-  TemplateStatus,
 } from "../types/domain";
 import {
   HttpError,
@@ -253,6 +253,185 @@ async function route(req: ApiRequest): Promise<ApiResponse> {
     const state = await loadUserWorkspace(user.id);
     return json(200, { ok: true, data: state.projects });
   }
+  if (method === "POST" && path === "/api/projects") {
+  const user = await requireAuth(req.headers);
+
+  const input = readBody<{
+    name: string;
+    start_date: string;
+    finish_date: string;
+    template_id?: string | null;
+  }>(req.body);
+
+  if (!input.name?.trim()) {
+    throw new HttpError(400, "Project name is required.");
+  }
+
+  if (!input.start_date) {
+    throw new HttpError(400, "Project start date is required.");
+  }
+
+  if (!input.finish_date) {
+    throw new HttpError(400, "Project finish date is required.");
+  }
+
+  if (input.finish_date < input.start_date) {
+    throw new HttpError(
+      400,
+      "Project finish date cannot be before the start date.",
+    );
+  }
+
+  const template = input.template_id
+    ? await prisma.projectTemplate.findUnique({
+        where: {
+          id: input.template_id,
+        },
+        include: {
+          schedule: {
+            include: {
+              activities: true,
+              dependencies: true,
+            },
+          },
+        },
+      })
+    : null;
+
+  if (input.template_id && !template) {
+    throw new HttpError(404, "Project template not found.");
+  }
+
+  const projectId = `proj_${Date.now()}_${Math.random()
+    .toString(36)
+    .slice(2, 8)}`;
+
+  const scheduleId = `schedule_${Date.now()}_${Math.random()
+    .toString(36)
+    .slice(2, 8)}`;
+
+  const now = new Date();
+
+  const project = await prisma.$transaction(async (tx) => {
+    const createdProject = await tx.project.create({
+      data: {
+        id: projectId,
+        name: input.name.trim(),
+        createdBy: user.id,
+        startDate: input.start_date,
+        finishDate: input.finish_date,
+        createdAt: now,
+        updatedAt: now,
+
+        members: {
+          create: {
+            id: `member_${Date.now()}_${Math.random()
+              .toString(36)
+              .slice(2, 8)}`,
+            userId: user.id,
+            role: ProjectRole.PROJECT_MANAGER,
+            status: MemberStatus.ACTIVE,
+            joinedAt: now,
+            invitedBy: null,
+            createdAt: now,
+            updatedAt: now,
+          },
+        },
+
+        schedules: {
+          create: {
+            id: scheduleId,
+            name: template?.schedule?.name ?? `${input.name.trim()} Schedule`,
+            dataDate: input.start_date,
+            version: "v1.0",
+            createdBy: user.id,
+            createdAt: now,
+            updatedAt: now,
+            lastCommittedAt: now,
+          },
+        },
+      },
+    });
+
+    if (template?.schedule) {
+      const templateActivities = template.schedule.activities;
+
+      const activityIdMap = new Map<string, string>();
+
+      for (const activity of templateActivities) {
+        const newId = `activity_${Date.now()}_${Math.random()
+          .toString(36)
+          .slice(2, 8)}`;
+
+        activityIdMap.set(activity.id, newId);
+
+        await tx.activity.create({
+          data: {
+            id: newId,
+            scheduleId,
+            parentId: activity.parentId
+              ? activityIdMap.get(activity.parentId) ?? null
+              : null,
+            code: activity.code,
+            name: activity.name,
+            startDate: input.start_date,
+            finishDate: input.finish_date,
+            plannedStart: null,
+            plannedFinish: null,
+            actualStart: null,
+            actualFinish: null,
+            percentComplete: 0,
+            status: "Not Started",
+            isMilestone: activity.isMilestone,
+            isCritical: activity.isCritical,
+            createdAt: now,
+            updatedAt: now,
+            createdBy: user.id,
+            updatedBy: user.id,
+            deletedAt: null,
+            deletedBy: null,
+            deletionReason: null,
+          },
+        });
+      }
+
+      for (const dependency of template.schedule.dependencies) {
+        const predecessorId = activityIdMap.get(
+          dependency.predecessorActivityId,
+        );
+
+        const successorId = activityIdMap.get(
+          dependency.successorActivityId,
+        );
+
+        if (!predecessorId || !successorId) {
+          continue;
+        }
+
+        await tx.activityDependency.create({
+          data: {
+            id: `dependency_${Date.now()}_${Math.random()
+              .toString(36)
+              .slice(2, 8)}`,
+            predecessorActivityId: predecessorId,
+            successorActivityId: successorId,
+            type: dependency.type,
+            lagDays: dependency.lagDays,
+            deletedAt: null,
+            deletedBy: null,
+          },
+        });
+      }
+    }
+
+    return createdProject;
+  });
+
+  return json(201, {
+    ok: true,
+    data: project,
+  });
+}
   if (method === "GET" && path === "/api/templates") {
     const user = await requireAuth(req.headers);
     const templates = await prisma.projectTemplate.findMany({
@@ -379,6 +558,108 @@ async function route(req: ApiRequest): Promise<ApiResponse> {
     ok: true,
     data: activity,
   });
+}
+if (method === "PATCH") {
+  const p = match(path, "/api/template-activities/:activityId");
+
+  if (p) {
+    const user = await requireAuth(req.headers);
+
+    const input = req.body as {
+      code?: string;
+      name?: string;
+      parentId?: string | null;
+      durationDays?: number | null;
+      isMilestone?: boolean;
+      isCritical?: boolean;
+      sortOrder?: number;
+    };
+
+    const existing = await prisma.templateActivity.findUnique({
+      where: {
+        id: p.activityId,
+      },
+      include: {
+        schedule: {
+          include: {
+            template: true,
+          },
+        },
+      },
+    });
+
+    if (!existing) {
+      return json(404, {
+        ok: false,
+        error: "Template activity not found.",
+      });
+    }
+
+    const activity = await prisma.templateActivity.update({
+      where: {
+        id: p.activityId,
+      },
+      data: {
+        ...(input.code !== undefined
+          ? { code: input.code.trim() }
+          : {}),
+        ...(input.name !== undefined
+          ? { name: input.name.trim() }
+          : {}),
+        ...(input.parentId !== undefined
+          ? { parentId: input.parentId }
+          : {}),
+        ...(input.durationDays !== undefined
+          ? { durationDays: input.durationDays }
+          : {}),
+        ...(input.isMilestone !== undefined
+          ? { isMilestone: input.isMilestone }
+          : {}),
+        ...(input.isCritical !== undefined
+          ? { isCritical: input.isCritical }
+          : {}),
+        ...(input.sortOrder !== undefined
+          ? { sortOrder: input.sortOrder }
+          : {}),
+      },
+    });
+
+    return json(200, {
+      ok: true,
+      data: activity,
+    });
+  }
+}
+if (method === "DELETE") {
+  const p = match(path, "/api/template-activities/:activityId");
+
+  if (p) {
+    const user = await requireAuth(req.headers);
+
+    const existing = await prisma.templateActivity.findUnique({
+      where: {
+        id: p.activityId,
+      },
+    });
+
+    if (!existing) {
+      return json(404, {
+        ok: false,
+        error: "Template activity not found.",
+      });
+    }
+
+    const activity = await prisma.templateActivity.delete({
+      where: {
+        id: p.activityId,
+      },
+    });
+
+    return json(200, {
+      ok: true,
+      data: activity,
+    });
+  }
 }
   p = match(path, "/api/projects/:projectId");
   if (p && method === "GET") {

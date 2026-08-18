@@ -306,36 +306,35 @@ export interface ProjectTemplate {
   description: string | null;
   category: string | null;
   status: TemplateStatus;
-  created_by: string;
-  created_at: string;
-  updated_at: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface TemplateSchedule {
   id: string;
-  template_id: string;
+  templateId: string;
   name: string;
 }
 
 export interface TemplateActivity {
   id: string;
-  schedule_id: string;
-  parent_id: string | null;
+  scheduleId: string;
+  parentId: string | null;
   code: string;
   name: string;
-  duration_days: number | null;
-  is_milestone: boolean;
-  is_critical: boolean;
-  sort_order: number;
+  durationDays: number | null;
+  isMilestone: boolean;
+  isCritical: boolean;
+  sortOrder: number;
 }
 
 export interface TemplateDependency {
   id: string;
-  schedule_id: string;
-  predecessor_activity_id: string;
-  successor_activity_id: string;
-  type: DependencyType;
-  lag_days: number;
+  scheduleId: string;
+  predecessorActivityId: string;
+  successorActivityId: string;
+  lagDays: number;
 }
 
 export type EngineResult<T> =

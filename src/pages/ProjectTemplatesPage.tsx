@@ -228,10 +228,10 @@ export function ProjectTemplatesPage() {
                                 const schedule =
                                     templateSchedules.find(
                                         (item) =>
-                                            item.template_id ===
-                                                selectedTemplateId ||
                                             item.templateId ===
-                                                selectedTemplateId,
+                                            selectedTemplateId ||
+                                            item.templateId ===
+                                            selectedTemplateId,
                                     );
 
                                 if (!schedule) {
@@ -409,17 +409,17 @@ export function ProjectTemplatesPage() {
                     {templates.map((template) => {
                         const schedule = templateSchedules.find(
                             (schedule) =>
-                                schedule.template_id ===
-                                    template.id ||
+                                schedule.templateId ===
+                                template.id ||
                                 schedule.templateId === template.id,
                         );
 
                         const activitiesForTemplate = schedule
                             ? templateActivities.filter(
-                                  (activity) =>
-                                      activity.schedule_id ===
-                                      schedule.id,
-                              )
+                                (activity) =>
+                                    activity.scheduleId ===
+                                    schedule.id,
+                            )
                             : [];
 
                         return (
@@ -471,11 +471,10 @@ export function ProjectTemplatesPage() {
                                                 (activity) => (
                                                     <div
                                                         key={activity.id}
-                                                        className={`rounded-lg bg-elevated px-3 py-2 ${
-                                                            activity.parent_id
+                                                        className={`rounded-lg bg-elevated px-3 py-2 ${activity.parentId
                                                                 ? "ml-5 border-l-2 border-line"
                                                                 : ""
-                                                        }`}
+                                                            }`}
                                                     >
                                                         <div className="flex items-center justify-between gap-3">
                                                             <div>
@@ -489,18 +488,18 @@ export function ProjectTemplatesPage() {
                                                                     }
                                                                 </p>
 
-                                                                {activity.duration_days !==
+                                                                {activity.durationDays !==
                                                                     null && (
-                                                                    <p className="text-xs text-ink-muted">
-                                                                        {
-                                                                            activity.duration_days
-                                                                        }{" "}
-                                                                        days
-                                                                    </p>
-                                                                )}
+                                                                        <p className="text-xs text-ink-muted">
+                                                                            {
+                                                                                activity.durationDays
+                                                                            }{" "}
+                                                                            days
+                                                                        </p>
+                                                                    )}
                                                             </div>
 
-                                                            {activity.is_milestone && (
+                                                            {activity.isMilestone && (
                                                                 <span className="text-[10px] font-medium text-ink-secondary">
                                                                     Milestone
                                                                 </span>
@@ -521,7 +520,7 @@ export function ProjectTemplatesPage() {
                                                 activitiesForTemplate.length
                                             }{" "}
                                             {activitiesForTemplate.length ===
-                                            1
+                                                1
                                                 ? "activity"
                                                 : "activities"}
                                         </p>
@@ -531,13 +530,13 @@ export function ProjectTemplatesPage() {
                                         </p>
                                     </div>
 
-                                    <button
-                                        type="button"
+                                    <Link
+                                        to={`/templates/${template.id}`}
                                         className="flex items-center gap-1 text-sm font-medium text-accent hover:underline"
                                     >
                                         Open Template
                                         <ArrowRight size={14} />
-                                    </button>
+                                    </Link>
                                 </div>
                             </div>
                         );

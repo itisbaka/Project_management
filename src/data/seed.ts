@@ -391,6 +391,12 @@ export function createInitialState(): PlatformState {
     scheduleVersions: [] as PlatformState["scheduleVersions"],
     activityVersions: [] as PlatformState["activityVersions"],
     dependencyVersions: [] as PlatformState["dependencyVersions"],
+    
+    templates: [],
+    templateSchedules: [],
+    templateActivities: [],
+    templateDependencies: [],
+
     recentlyOpenedProjectIds: [] as string[],
   };
 

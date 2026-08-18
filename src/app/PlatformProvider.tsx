@@ -46,6 +46,9 @@ import {
   apiGetCurrentUser,
   fetchWorkspace,
   apiGetTemplates,
+  apiDeleteTemplateActivity,
+  apiUpdateTemplateActivity,
+  apiCreateProject,
 } from "./apiClient";
 
 type ActivityPatch = Parameters<typeof apiUpdateActivity>[1];
@@ -59,6 +62,9 @@ interface PlatformContextValue {
   can: (permission: Permission, projectId: string) => boolean;
   canAccessProject: (projectId: string) => boolean;
   accessibleProjects: () => Project[];
+  createProject: (
+  input: Parameters<typeof apiCreateProject>[0],
+) => Promise<EngineResult<Project>>;
   setCurrentUserId: (userId: string) => void;
   markProjectOpened: (projectId: string) => void;
   createActivity: (input: CreateInput) => Promise<EngineResult<Activity>>;
@@ -80,15 +86,31 @@ interface PlatformContextValue {
     input: Parameters<typeof apiCreateTemplate>[0],
   ) => Promise<EngineResult<ProjectTemplate>>;
   createTemplateActivity: (input: {
-  scheduleId: string;
-  code: string;
-  name: string;
-  parentId?: string | null;
-  durationDays?: number | null;
-  isMilestone?: boolean;
-  isCritical?: boolean;
-  sortOrder?: number;
-}) => Promise<EngineResult<TemplateActivity>>;
+    scheduleId: string;
+    code: string;
+    name: string;
+    parentId?: string | null;
+    durationDays?: number | null;
+    isMilestone?: boolean;
+    isCritical?: boolean;
+    sortOrder?: number;
+  }) => Promise<EngineResult<TemplateActivity>>;
+  updateTemplateActivity: (
+    activityId: string,
+    patch: {
+      code?: string;
+      name?: string;
+      parentId?: string | null;
+      durationDays?: number | null;
+      isMilestone?: boolean;
+      isCritical?: boolean;
+      sortOrder?: number;
+    },
+  ) => Promise<EngineResult<TemplateActivity>>;
+
+  deleteTemplateActivity: (
+    activityId: string,
+  ) => Promise<EngineResult<TemplateActivity>>;
   updatePlan: (planId: string, patch: Parameters<typeof apiUpdatePlan>[1]) => Promise<EngineResult<Plan>>;
   addProjectMember: (input: { project_id: string; user_id: string; role: ProjectRole }) => Promise<EngineResult<ProjectMember>>;
   changeMemberRole: (memberId: string, role: ProjectRole) => Promise<EngineResult<ProjectMember>>;
@@ -236,10 +258,18 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       },
       isScheduleDirty: (scheduleId) => isScheduleDirty(state, scheduleId),
       deletedActivities: (scheduleId) => deletedActivitiesForSchedule(state, scheduleId),
+      createProject: (input) =>
+  run(() => apiCreateProject(input)),
       createPlan: (input) => run(() => apiCreatePlan(input)),
+
       createTemplate: (input) => run(() => apiCreateTemplate(input)),
       createTemplateActivity: (input) =>
-  run(() => apiCreateTemplateActivity(input)),
+        run(() => apiCreateTemplateActivity(input)),
+      updateTemplateActivity: (activityId, patch) =>
+        run(() => apiUpdateTemplateActivity(activityId, patch)),
+
+      deleteTemplateActivity: (activityId) =>
+        run(() => apiDeleteTemplateActivity(activityId)),
       updatePlan: (planId, patch) => run(() => apiUpdatePlan(planId, patch)),
       addProjectMember: (input) => run(() => apiAddProjectMember(input)),
       changeMemberRole: (memberId, role) => run(() => apiChangeMemberRole(memberId, role)),
