@@ -1,50 +1,31 @@
 {
-  "name": "schedule-mvp",
+  "name": "forma-scheduler-react-migrated",
   "private": true,
-  "version": "0.0.0",
-  "type": "module",
+  "version": "0.1.0",
   "scripts": {
-    "dev": "concurrently -k -n api,web -c cyan,green \"npm run dev:server\" \"vite\"",
-    "dev:client": "vite",
-    "dev:server": "tsx --env-file=.env src/server/index.ts",
-    "server": "tsx --env-file=.env src/server/index.ts",
-    "build": "tsc -b && vite build",
-    "test": "node --env-file=.env.test ./node_modules/vitest/vitest.mjs run",
-    "lint": "oxlint",
-    "preview": "vite preview",
-    "db:up": "docker compose up -d",
-    "db:down": "docker compose down",
-    "db:migrate": "prisma migrate dev",
-    "db:seed": "prisma db seed",
-    "db:reset": "prisma migrate reset",
-    "db:studio": "prisma studio"
-  },
-  "dependencies": {
-    "@prisma/client": "^6.19.0",
-    "@tailwindcss/vite": "^4.3.3",
-    "bcryptjs": "^3.0.3",
-    "lucide-react": "^1.31.0",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
-    "react-router-dom": "^7.18.2"
-  },
-  "devDependencies": {
-    "@types/node": "^24.13.3",
-    "@types/react": "^19.2.17",
-    "@types/react-dom": "^19.2.3",
-    "@vitejs/plugin-react": "^6.0.4",
-    "autoprefixer": "^10.5.4",
-    "concurrently": "^9.2.1",
-    "oxlint": "^1.75.0",
-    "postcss": "^8.5.26",
-    "prisma": "^6.19.0",
-    "tailwindcss": "^4.3.3",
-    "tsx": "^4.20.3",
-    "typescript": "~6.0.2",
-    "vite": "^8.2.0",
-    "vitest": "^4.1.10"
+    "install:all": "npm install && npm install --prefix frontend && npm install --prefix backend",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "npm --prefix backend run dev",
+    "build:frontend": "npm --prefix frontend run build",
+    "build:backend": "npm --prefix backend run build",
+    "db:generate": "npm --prefix backend exec -- prisma generate",
+    "db:migrate": "npm --prefix backend exec -- prisma migrate deploy",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:seed-users": "tsx prisma/seed-users.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "@prisma/adapter-pg": "^7.9.1",
+    "@prisma/client": "^7.9.1",
+    "bcryptjs": "^3.0.3",
+    "exceljs": "^4.4.0",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "prisma": "^7.9.1",
+    "tsx": "^4.20.5"
   }
 }
