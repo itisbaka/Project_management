@@ -107,6 +107,7 @@ export function ScheduleWorkspace({
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [zoom, setZoom] = useState(1);
+  const [viewMode, setViewMode] = useState<"split" | "list" | "gantt">("split");
   const [addModal, setAddModal] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [toast, setToast] = useState<{ type: "error" | "success"; text: string } | null>(null);
@@ -216,99 +217,60 @@ export function ScheduleWorkspace({
     : 0;
 
   return (
-    <div className="flex h-full flex-col bg-surface">
-      <div className="shrink-0 border-b border-line px-4 py-3 sm:px-5">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[11px] text-ink-muted">
-              Schedule <span className="text-ink-muted">/</span> {project.name}
-            </p>
-            <div className="mt-0.5 flex flex-wrap items-center gap-2">
-              <h1 className="truncate text-base font-semibold text-ink">{schedule.name}</h1>
-              <span className="shrink-0 rounded border border-line px-1.5 py-0.5 font-mono text-xs text-ink-secondary">
-                {schedule.version}
-              </span>
-              {dirty ? (
-                <span className="rounded bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">Unsaved working changes</span>
-              ) : (
-                <span className="rounded bg-elevated px-2 py-0.5 text-[11px] text-ink-muted">Working state matches current version</span>
-              )}
+    <div className="forma-scheduler flex h-full min-h-0 flex-col bg-surface">
+      {/* Teammate-inspired scheduler header, adapted to the existing Vite data model */}
+      <header className="scheduler-header">
+        <div className="scheduler-header-top">
+          <div className="scheduler-heading">
+            <button type="button" className="scheduler-back-button" onClick={() => window.history.back()} title="Back">←</button>
+            <div className="min-w-0">
+              <div className="scheduler-breadcrumb">
+                <span>Schedule</span><span>/</span><span>{project.name}</span>
+              </div>
+              <div className="scheduler-title-row">
+                <h1 title={schedule.name}>{schedule.name}</h1>
+                <span className="live-schedule-badge"><span className="live-dot" /> Live schedule</span>
+              </div>
+              <p className="scheduler-subtitle">
+                Created by {platform.state.users.find((u) => u.id === project.created_by)?.name ?? project.created_by}
+                <span> · </span>Data date <b>{fmtShort(schedule.data_date)}</b>
+              </p>
             </div>
-            <p className="text-xs text-ink-secondary">
-              Created by <span className="text-ink">{platform.state.users.find((u) => u.id === project.created_by)?.name ?? project.created_by}</span>
-              {" · "}Data date <span className="text-ink">{fmtShort(schedule.data_date)}</span>
-            </p>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              title="Coming soon"
-              className="rounded-md border border-line px-2.5 py-1.5 text-sm text-ink-muted"
-            >
-              Compare
-            </button>
-            <button
-              type="button"
-              title="Coming soon"
-              className="rounded-md border border-line px-2.5 py-1.5 text-sm text-ink-muted"
-            >
-              Share
-            </button>
-            <button
-              type="button"
-              disabled={!canCommit}
-              title={
-                canCommit
-                  ? undefined
-                  : "You do not have permission to update the schedule."
-              }
-              onClick={() => {
-                if (!canCommit) return;
-                void platform.commitSchedule(schedule.id).then((r) => {
-                  if (r.ok) {
-                    showToast(
-                      "success",
-                      dirty
-                        ? "Working changes committed as a new schedule version."
-                        : "Schedule is already up to date.",
-                    );
-                  } else showToast("error", r.error);
-                });
-              }}
-              className={
-                canCommit
-                  ? "flex items-center gap-1.5 rounded-md bg-ink px-3 py-1.5 text-sm font-medium text-white hover:bg-ink-hover"
-                  : "flex items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-sm text-ink-muted"
-              }
-            >
-              <RefreshCw size={14} /> Update Schedule
-            </button>
+          <div className="scheduler-header-actions">
+            <button type="button" className="scheduler-icon-action" title="Refresh" onClick={() => window.location.reload()}>⟳</button>
+            <button type="button" className="scheduler-secondary-action" onClick={() => setZoom((z) => z === 0 ? 2 : z - 1)}>⚙ Configure</button>
+            {platform.can("activity.create", project.id) ? (
+              <button type="button" className="scheduler-primary-action" onClick={() => setAddModal(true)}><span>+</span> Add</button>
+            ) : (
+              <button type="button" className="scheduler-secondary-action" disabled>Add</button>
+            )}
           </div>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-ink-secondary">
-          <span>
-            Start <b className="font-medium text-ink">{fmtShort(project.start_date)}</b>
-          </span>
-          <span>
-            Finish <b className="font-medium text-ink">{fmtShort(project.finish_date)}</b>
-          </span>
-          <span className="flex items-center gap-1.5">
-            Overall
-            <span className="h-1.5 w-24 overflow-hidden rounded-full bg-elevated">
-              <span className="block h-full bg-ink" style={{ width: progress + "%" }} />
-            </span>
-            <b className="font-medium text-ink">{progress}%</b>
-          </span>
-          <span>
-            Last committed{" "}
-            <b className="font-medium text-ink">{fmtDateTime(schedule.last_committed_at)}</b>
-          </span>
+
+        <div className="scheduler-kpi-grid">
+          <div className="scheduler-kpi-card">
+            <div className="scheduler-kpi-icon purple">▣</div>
+            <div><span>Data Date</span><strong>{fmtShort(schedule.data_date)}</strong><small>Current schedule</small></div>
+          </div>
+          <div className="scheduler-kpi-card">
+            <div className="scheduler-kpi-icon green">∿</div>
+            <div><span>Status</span><strong className="green-text">Active</strong><small>{dirty ? "Unsaved changes" : "Working state current"}</small></div>
+          </div>
+          <div className="scheduler-kpi-card">
+            <div className="scheduler-kpi-icon blue">◇</div>
+            <div><span>Version</span><strong>v{schedule.version}</strong><small>Current schedule</small></div>
+          </div>
+          <div className="scheduler-kpi-card">
+            <div className="scheduler-kpi-icon blue">▤</div>
+            <div><span>Total Activities</span><strong>{activities.length.toLocaleString()}</strong><small>{activities.filter(a => getChildren(activities, a.id).length > 0).length} summary · {activities.filter(a => getChildren(activities, a.id).length === 0).length} tasks</small></div>
+          </div>
+          <div className="scheduler-kpi-card scheduler-progress-card">
+            <div className="scheduler-progress-ring" style={{ "--progress": `${progress * 3.6}deg` } as React.CSSProperties}><div><strong>{progress}%</strong></div></div>
+            <div><span>% Complete</span><strong>{activities.filter(a => (rollups[a.id]?.percent ?? 0) >= 100).length} Completed</strong><small>{Math.max(0, activities.length - activities.filter(a => (rollups[a.id]?.percent ?? 0) >= 100).length)} Remaining</small></div>
+          </div>
         </div>
-        <p className="mt-2 text-[11px] text-ink-muted">
-          Parent progress is a DEMO ASSUMPTION (duration-weighted child roll-up). Final formula is BUSINESS DECISION / OQ-003. Update Schedule creates a ScheduleVersion picture — not a CPM engine and not database persistence.
-        </p>
-        <VersionHistoryPanel scheduleId={schedule.id} />
-      </div>
+      </header>
 
       {platform.can("activity.restore", project.id) && deleted.length > 0 && (
         <div className="shrink-0 border-b border-amber-100 bg-amber-50 px-5 py-2">
@@ -316,188 +278,124 @@ export function ScheduleWorkspace({
           <div className="space-y-1">
             {deleted.map((a) => (
               <div key={a.id} className="flex items-center justify-between gap-2 text-xs text-amber-900">
-                <span className="truncate">
-                  {a.code} · {a.name}
-                  {a.deletion_reason ? ` — ${a.deletion_reason}` : ""}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void platform.restoreActivity(a.id).then((r) => {
-                      if (r.ok) showToast("success", "Activity restored. Dependencies were not recreated.");
-                      else showToast("error", r.error);
-                    });
-                  }}
-                  className="shrink-0 rounded border border-amber-300 bg-white px-2 py-0.5 text-amber-900 hover:bg-amber-100"
-                >
-                  Restore
-                </button>
+                <span className="truncate">{a.code} · {a.name}{a.deletion_reason ? ` — ${a.deletion_reason}` : ""}</span>
+                <button type="button" onClick={() => void platform.restoreActivity(a.id).then((r) => r.ok ? showToast("success", "Activity restored. Dependencies were not recreated.") : showToast("error", r.error))} className="shrink-0 rounded border border-amber-300 bg-white px-2 py-0.5 text-amber-900 hover:bg-amber-100">Restore</button>
               </div>
             ))}
           </div>
         </div>
       )}
 
-      <div className="flex shrink-0 flex-col gap-2 border-b border-line-soft px-4 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="relative">
-            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search activities"
-              className="w-52 rounded-md border border-line py-1.5 pl-8 pr-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ink"
-            />
+      <div className="scheduler-toolbar">
+        <div className="scheduler-toolbar-left">
+          <div className="scheduler-search">
+            <Search size={15} />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search activities..." />
           </div>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-md border border-line bg-surface px-2 py-1.5 text-sm text-ink-secondary"
-          >
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="scheduler-filter">
             <option>All</option>
-            {Object.values(ActivityStatus).map((s) => (
-              <option key={s}>{s}</option>
-            ))}
+            {Object.values(ActivityStatus).map((s) => <option key={s}>{s}</option>)}
           </select>
-          {platform.can("activity.create", project.id) ? (
-            <button
-              type="button"
-              onClick={() => setAddModal(true)}
-              className="ml-1 flex items-center gap-1.5 rounded-md bg-ink px-2.5 py-1.5 text-sm font-medium text-white hover:bg-ink-hover"
-            >
-              <Plus size={14} /> Add Activity
-            </button>
-          ) : (
-            <button type="button" disabled className="ml-1 rounded-md border border-line px-2.5 py-1.5 text-sm text-ink-muted">
-              Add Activity
-            </button>
-          )}
+          <button type="button" className="scheduler-toolbar-button" onClick={() => setExpanded(new Set(activities.filter(a => getChildren(activities, a.id).length > 0).map(a => a.id)))}>Expand all</button>
+          <button type="button" className="scheduler-toolbar-button" onClick={() => setExpanded(new Set())}>Collapse all</button>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              if (scrollRef.current) scrollRef.current.scrollLeft = Math.max(0, todayLeft - 200);
-            }}
-            className="flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 text-sm text-ink-secondary hover:bg-elevated"
-          >
-            <Calendar size={13} /> Today
-          </button>
-          <div className="flex overflow-hidden rounded-md border border-line">
-            <button
-              type="button"
-              onClick={() => setZoom(Math.max(0, Math.min(ZOOM_LEVELS.length - 1, zoom + 1)))}
-              className="border-r border-line px-2 py-1.5 text-ink-secondary hover:bg-elevated"
-            >
-              −
-            </button>
-            <span className="w-16 px-2.5 text-center text-xs font-medium text-ink-secondary">{ZOOM_LEVELS[zoom].label}</span>
-            <button
-              type="button"
-              onClick={() => setZoom(Math.max(0, Math.min(ZOOM_LEVELS.length - 1, zoom - 1)))}
-              className="border-l border-line px-2 py-1.5 text-ink-secondary hover:bg-elevated"
-            >
-              +
-            </button>
+        <div className="scheduler-toolbar-right">
+          <button type="button" className="scheduler-toolbar-button" onClick={() => {
+            if (scrollRef.current) scrollRef.current.scrollLeft = Math.max(0, todayLeft - 180);
+          }}><Calendar size={14} /> Today</button>
+          <div className="scheduler-view-switch">
+            {([
+              ["split", "▤", "List & Gantt"],
+              ["list", "☷", "List only"],
+              ["gantt", "▥", "Gantt only"],
+            ] as const).map(([mode, icon, label]) => (
+              <button key={mode} type="button" className={viewMode === mode ? "active" : ""} onClick={() => setViewMode(mode)}><span>{icon}</span>{label}</button>
+            ))}
           </div>
+          <div className="scheduler-zoom">
+            <button type="button" onClick={() => setZoom(Math.min(ZOOM_LEVELS.length - 1, zoom + 1))}>−</button>
+            <span>{ZOOM_LEVELS[zoom].label}</span>
+            <button type="button" onClick={() => setZoom(Math.max(0, zoom - 1))}>+</button>
+          </div>
+          <button type="button" disabled={!canCommit} className={canCommit ? "scheduler-update-button" : "scheduler-update-button disabled"} onClick={() => {
+            if (!canCommit) return;
+            void platform.commitSchedule(schedule.id).then((r) => r.ok ? showToast("success", dirty ? "Working changes committed as a new schedule version." : "Schedule is already up to date.") : showToast("error", r.error));
+          }}><RefreshCw size={14} /> Update Schedule</button>
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <div className="flex min-h-[220px] min-w-0 flex-1 flex-col border-b border-line-soft lg:border-b-0 lg:border-r">
-          <div ref={scrollRef} className="relative flex-1 overflow-auto bg-elevated/40">
-            <div style={{ width: LEFT_WIDTH + timelineWidth, minWidth: "100%" }}>
-              <div className="sticky top-0 z-20 flex border-b border-line bg-elevated" style={{ height: 40 }}>
-                <div className="sticky left-0 z-20 flex border-r border-line bg-elevated text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-                  <div className="px-2 py-2.5" style={{ width: LEFT_COLW.id }}>ID</div>
-                  <div className="px-2 py-2.5" style={{ width: LEFT_COLW.name }}>Activity</div>
-                  <div className="px-2 py-2.5" style={{ width: LEFT_COLW.start }}>Start</div>
-                  <div className="px-2 py-2.5" style={{ width: LEFT_COLW.finish }}>Finish</div>
-                  <div className="px-2 py-2.5 text-right" style={{ width: LEFT_COLW.pct }}>%</div>
-                </div>
-                <div className="relative flex" style={{ width: timelineWidth }}>
-                  {months.map((m, i) => (
-                    <div
-                      key={i}
-                      className="truncate border-r border-line-soft px-2 py-2.5 text-[11px] font-medium text-ink-secondary"
-                      style={{ width: m.days * dayWidth }}
-                    >
-                      {m.label}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {visibleRows.map(({ activity: a, depth }) => {
+      <div className="scheduler-work-area">
+        {/* Activity list */}
+        {viewMode !== "gantt" && (
+          <div className={`scheduler-list-pane ${viewMode === "list" ? "full-pane" : ""}`}>
+            <div className="scheduler-list-header">
+              <div>ID</div><div>Activity</div><div>Start</div><div>Finish</div><div>%</div>
+            </div>
+            <div ref={viewMode === "list" ? scrollRef : undefined} className="scheduler-list-scroll">
+              {visibleRows.map(({ activity: a, depth }, index) => {
                 const r = rollups[a.id];
                 if (!r) return null;
                 const hasKids = getChildren(activities, a.id).length > 0;
-                const isSelected = selectedId === a.id;
-                const rowBg = isSelected ? "bg-selection" : hasKids ? "bg-surface hover:bg-elevated" : "bg-surface hover:bg-elevated";
+                const selectedRow = selectedId === a.id;
                 return (
-                  <div
-                    key={a.id}
-                    onClick={() => setSelectedId(a.id)}
-                    className={"group flex cursor-pointer border-b border-line-soft " + rowBg}
-                    style={{ height: ROW_H }}
-                  >
-                    <div className={"sticky left-0 z-10 flex items-center border-r border-line " + (isSelected ? "bg-selection" : hasKids ? "bg-elevated group-hover:bg-elevated" : "bg-surface group-hover:bg-elevated")}>
-                      <div className="truncate px-2 font-mono text-[11px] text-ink-muted" style={{ width: LEFT_COLW.id }}>{a.code}</div>
-                      <div className="flex min-w-0 items-center gap-1 pr-2 text-[13px] text-ink" style={{ width: LEFT_COLW.name, paddingLeft: 8 + depth * 18 }}>
-                        {hasKids ? (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setExpanded((prev) => {
-                                const next = new Set(prev);
-                                if (next.has(a.id)) next.delete(a.id);
-                                else next.add(a.id);
-                                return next;
-                              });
-                            }}
-                            className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-ink-muted hover:bg-surface hover:text-ink"
-                          >
-                            {expanded.has(a.id) ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-                          </button>
-                        ) : (
-                          <span className="shrink-0" style={{ width: 20 }} />
-                        )}
-                        {a.is_milestone && <Flag size={11} className="shrink-0 text-ink-muted" />}
-                        <span className={"truncate " + (hasKids ? "font-semibold" : "")}>{a.name}</span>
-                      </div>
-                      <div className="truncate px-2 font-mono text-[11px] text-ink-secondary" style={{ width: LEFT_COLW.start }}>{fmtShort(r.start)}</div>
-                      <div className="truncate px-2 font-mono text-[11px] text-ink-secondary" style={{ width: LEFT_COLW.finish }}>{fmtShort(r.finish)}</div>
-                      <div className="px-2 text-right font-mono text-[11px] text-ink-secondary" style={{ width: LEFT_COLW.pct }}>{r.percent}%</div>
+                  <div key={a.id} className={`scheduler-activity-row ${selectedRow ? "selected" : ""} ${hasKids ? "summary" : ""}`} onClick={() => setSelectedId(a.id)}>
+                    <div className="scheduler-id">{a.code || String(index + 1)}</div>
+                    <div className="scheduler-activity-name" style={{ paddingLeft: 8 + depth * 18 }}>
+                      {hasKids ? <button type="button" className="scheduler-expand" onClick={(e) => { e.stopPropagation(); setExpanded(prev => { const next = new Set(prev); next.has(a.id) ? next.delete(a.id) : next.add(a.id); return next; }); }}>{expanded.has(a.id) ? <ChevronDown size={14}/> : <ChevronRight size={14}/>}</button> : <span className="scheduler-expand-placeholder" />}
+                      <span className={`scheduler-status-dot ${a.is_milestone ? "milestone" : r.percent >= 100 ? "complete" : "pending"}`} />
+                      {a.is_milestone && <Flag size={12} />}
+                      <span title={a.name}>{a.name}</span>
                     </div>
-                    <div className="relative border-l border-transparent" style={{ width: timelineWidth }}>
-                      {months.map((m, i) => (
-                        <div
-                          key={i}
-                          className="pointer-events-none absolute top-0 bottom-0 border-r border-line-soft"
-                          style={{ left: months.slice(0, i).reduce((s, x) => s + x.days, 0) * dayWidth, width: m.days * dayWidth }}
-                        />
-                      ))}
-                      <GanttBar r={r} timelineStart={timelineStart} dayWidth={dayWidth} isMilestone={a.is_milestone} isGroup={hasKids} />
-                    </div>
+                    <div className="scheduler-date">{fmtShort(r.start)}</div>
+                    <div className="scheduler-date">{fmtShort(r.finish)}</div>
+                    <div className="scheduler-percent">{r.percent}%</div>
                   </div>
                 );
               })}
+            </div>
+          </div>
+        )}
 
-              <div
-                className="pointer-events-none absolute top-0 bottom-0 z-10 border-l-2 border-dashed border-danger"
-                style={{ left: LEFT_WIDTH + todayLeft, opacity: 0.7 }}
-              >
-                <span className="absolute top-1 -translate-x-1/2 rounded bg-danger px-1 py-px text-[9px] font-semibold uppercase tracking-wide text-white">
-                  Today
-                </span>
+        {/* Gantt */}
+        {viewMode !== "list" && (
+          <div className={`scheduler-gantt-pane ${viewMode === "gantt" ? "full-pane" : ""}`}>
+            <div ref={viewMode === "gantt" ? scrollRef : undefined} className="scheduler-gantt-scroll">
+              <div className="scheduler-gantt-canvas" style={{ width: timelineWidth, minHeight: Math.max(1, visibleRows.length * ROW_H) }}>
+                <div className="scheduler-gantt-months">
+                  {months.map((m, i) => (
+                    <div key={i} style={{ width: m.days * dayWidth }}>{m.label}</div>
+                  ))}
+                </div>
+                {visibleRows.map(({ activity: a, depth }, index) => {
+                  const r = rollups[a.id];
+                  if (!r) return null;
+                  const hasKids = getChildren(activities, a.id).length > 0;
+                  const left = diffDays(timelineStart, r.start) * dayWidth;
+                  const width = Math.max(dayWidth, Math.max(0, r.duration) * dayWidth);
+                  const selectedRow = selectedId === a.id;
+                  const isMilestone = a.is_milestone;
+                  return (
+                    <div key={a.id} className={`scheduler-gantt-row ${selectedRow ? "selected" : ""}`} style={{ top: 40 + index * ROW_H }} onClick={() => setSelectedId(a.id)}>
+                      {months.map((m, i) => <div key={i} className="scheduler-grid-line" style={{ left: months.slice(0, i).reduce((sum, x) => sum + x.days, 0) * dayWidth }} />)}
+                      {isMilestone ? (
+                        <div className="scheduler-gantt-milestone" style={{ left: left - 7 }} title={a.name} />
+                      ) : (
+                        <div className={`scheduler-gantt-bar ${hasKids ? "summary" : ""} ${a.is_critical ? "critical" : ""}`} style={{ left, width }}>
+                          <div className="scheduler-gantt-progress" style={{ width: `${Math.min(100, r.percent)}%` }} />
+                          <span>{a.name}</span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+                <div className="scheduler-today-line" style={{ left: todayLeft }}><span>Today</span></div>
               </div>
             </div>
           </div>
-        </div>
+        )}
 
         {selected && (
-          <div className="max-h-[46vh] w-full shrink-0 overflow-hidden border-t border-line lg:max-h-none lg:w-[340px] lg:border-t-0">
+          <div className="scheduler-details-pane">
             <DetailsPanel
               activity={selected}
               activities={activities}
